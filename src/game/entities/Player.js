@@ -55,12 +55,16 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
 
   handleMovement() {
     const k = this.keys;
-    const dx = (k.right.isDown || k.right2.isDown ? 1 : 0) - (k.left.isDown || k.left2.isDown ? 1 : 0);
-    const dy = (k.down.isDown || k.down2.isDown ? 1 : 0) - (k.up.isDown || k.up2.isDown ? 1 : 0);
+    const touch = this.scene.mobileMove ?? { x: 0, y: 0 };
+    const dx = (k.right.isDown || k.right2.isDown ? 1 : 0)
+      - (k.left.isDown || k.left2.isDown ? 1 : 0) + touch.x;
+    const dy = (k.down.isDown || k.down2.isDown ? 1 : 0)
+      - (k.up.isDown || k.up2.isDown ? 1 : 0) + touch.y;
 
     if (dx !== 0 || dy !== 0) {
-      const inv = 1 / Math.hypot(dx, dy); // normaliza las diagonales
-      this.body.setVelocity(dx * inv * this.speed, dy * inv * this.speed);
+      const length = Math.hypot(dx, dy);
+      const speed = Math.min(length, 1) * this.speed;
+      this.body.setVelocity((dx / length) * speed, (dy / length) * speed);
       this.anims.play('player-walk', true);
     } else {
       this.body.setVelocity(0, 0);

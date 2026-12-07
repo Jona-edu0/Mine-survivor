@@ -14,7 +14,8 @@ const HELP_TEXT = [
   '',
   'CONTROLES',
   'WASD o Flechas ... Moverte',
-  'ESC o P .......... Pausa',
+  'Joystick táctil ... Moverte en teléfono',
+  'ESC, P o II ....... Pausa',
   '',
   'COMBATE',
   'Tu espada ataca sola al enemigo más cercano. Sigue moviéndote para esquivar.',
@@ -45,7 +46,11 @@ export default class MenuScene extends Phaser.Scene {
     this.mainButtons.forEach((b) => b.setDepth(50));
 
     createText(this, W - 12, H - 14, `v${GAME.VERSION}`, 10, COLORS.gray).setOrigin(1, 0.5).setDepth(50);
-    createText(this, 12, H - 14, 'WASD / Flechas: mover  ·  ESC: pausa', 10, COLORS.gray).setOrigin(0, 0.5).setDepth(50);
+    const touch = this.sys.game.device.input.touch
+      || navigator.maxTouchPoints > 0
+      || window.matchMedia('(pointer: coarse)').matches;
+    const controls = touch ? 'Joystick táctil: mover  ·  II: pausa' : 'WASD / Flechas: mover  ·  ESC: pausa';
+    createText(this, 12, H - 14, controls, 10, COLORS.gray).setOrigin(0, 0.5).setDepth(50);
 
     this.helpPanel = this.buildHelpPanel();
     this.optionsPanel = this.buildOptionsPanel();
@@ -181,7 +186,7 @@ export default class MenuScene extends Phaser.Scene {
   }
 
   buildOptionsPanel() {
-    const { container, bottom, top } = this.buildModal('OPCIONES', 490);
+    const { container, bottom, top } = this.buildModal('OPCIONES', 520);
     const VOLUME_STEPS = [0, 0.25, 0.5, 0.75, 1];
     const onOff = (key) => ({ get: () => (Settings.get(key) ? 'SÍ' : 'NO'), act: () => Settings.toggle(key) });
     const fsAvailable = this.scale.fullscreen.available;
@@ -202,6 +207,7 @@ export default class MenuScene extends Phaser.Scene {
       { label: 'Sacudida de pantalla', ...onOff('screenShake') },
       { label: 'Números de daño', ...onOff('damageNumbers') },
       { label: 'Mostrar FPS', ...onOff('showFps') },
+      { label: 'Ocultar joystick en PC', ...onOff('hideJoystickOnDesktop') },
       {
         label: 'Pantalla completa',
         get: () => (!fsAvailable ? 'NO DISPONIBLE' : this.scale.isFullscreen ? 'SÍ' : 'NO'),

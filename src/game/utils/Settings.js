@@ -5,6 +5,7 @@ const DEFAULTS = {
   screenShake: true,
   damageNumbers: true,
   showFps: false,
+  hideJoystickOnDesktop: true,
   music: true,
   bestWinMs: 0,
   volume: 0.75, // 0 = silencio

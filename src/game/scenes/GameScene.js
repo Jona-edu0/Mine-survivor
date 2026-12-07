@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { SCENES, FEEDBACK, XP } from '../config.js';
+import { SCENES, GAME, DEPTH, FEEDBACK, XP } from '../config.js';
 import Player from '../entities/Player.js';
 import PlayerStats from '../components/PlayerStats.js';
 import Progression from '../components/Progression.js';
@@ -93,6 +93,7 @@ export default class GameScene extends Phaser.Scene {
     this.physics.world.setBounds(0, 0, this.world.bounds.width, this.world.bounds.height);
 
     this.player = step('jugador', () => new Player(this, start.x, start.y, this.playerStats));
+    this.createMobileControls();
     this.enemies = step('enemigos', () => new EnemyManager(this));
     this.effects = step('efectos', () => new EffectsSystem(this));
     this.combat = step('combate', () => new CombatSystem(this, {
@@ -253,6 +254,7 @@ export default class GameScene extends Phaser.Scene {
       this.game.events.off('blur', onFocusLost);
       this.game.events.off('hidden', onFocusLost);
       this.events.off(Phaser.Scenes.Events.RESUME, onResume);
+      this.destroyMobileControls();
       this.bus.removeAllListeners();
       this.weapons.destroy();
       Music.stop(); // un solo temporizador de música: nunca se acumulan
@@ -296,6 +298,90 @@ export default class GameScene extends Phaser.Scene {
     this.updateAmbience(time, delta);
     if (this.hud.showFps) this.stats.enemies = this.enemies.activeCount;
     this.hud.update(this.stats, delta);
+  }
+
+  createMobileControls() {
+    const isTouchDevice = this.sys.game.device.input.touch
+      || navigator.maxTouchPoints > 0
+      || window.matchMedia('(pointer: coarse)').matches;
+    const isDesktop = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (isDesktop ? Settings.get('hideJoystickOnDesktop') : !isTouchDevice) return;
+
+    this.mobileMove = { x: 0, y: 0 };
+    this.mobileJoystick = {
+      x: 112,
+      y: GAME.HEIGHT - 148,
+      radius: 62,
+      pointerId: null,
+    };
+    this.mobileJoystickGfx = this.add.graphics().setScrollFactor(0).setDepth(DEPTH.HUD + 1);
+    this.mobileJoystickLabel = this.add.text(
+      this.mobileJoystick.x,
+      this.mobileJoystick.y - this.mobileJoystick.radius - 18,
+      'MOVER',
+      { fontFamily: 'monospace', fontSize: '10px', color: '#ffffff', stroke: '#000000', strokeThickness: 3 },
+    ).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH.HUD + 1);
+    this.drawMobileJoystick(0, 0, false);
+
+    this.input.on('pointerdown', this.onMobilePointerDown, this);
+    this.input.on('pointermove', this.onMobilePointerMove, this);
+    this.input.on('pointerup', this.onMobilePointerUp, this);
+    this.input.on('pointerupoutside', this.onMobilePointerUp, this);
+  }
+
+  drawMobileJoystick(dx, dy, active) {
+    const { x, y, radius } = this.mobileJoystick;
+    const g = this.mobileJoystickGfx;
+    g.clear();
+    g.fillStyle(0x000000, active ? 0.58 : 0.35).fillCircle(x, y, radius + 8);
+    g.fillStyle(0x3c3c3c, active ? 0.82 : 0.58).fillCircle(x, y, radius);
+    g.lineStyle(4, 0xffffff, active ? 0.8 : 0.48).strokeCircle(x, y, radius);
+    g.fillStyle(0xaaaaaa, active ? 0.92 : 0.72).fillCircle(x + dx, y + dy, 25);
+    g.fillStyle(0xffffff, 0.35).fillRect(x + dx - 15, y + dy - 19, 30, 4);
+  }
+
+  onMobilePointerDown(pointer) {
+    const stick = this.mobileJoystick;
+    if (stick.pointerId !== null || Math.hypot(pointer.x - stick.x, pointer.y - stick.y) > stick.radius + 22) return;
+    stick.pointerId = pointer.id;
+    this.updateMobileJoystick(pointer);
+  }
+
+  onMobilePointerMove(pointer) {
+    if (this.mobileJoystick.pointerId === pointer.id && pointer.isDown) this.updateMobileJoystick(pointer);
+  }
+
+  updateMobileJoystick(pointer) {
+    const stick = this.mobileJoystick;
+    const dx = pointer.x - stick.x;
+    const dy = pointer.y - stick.y;
+    const distance = Math.hypot(dx, dy);
+    const scale = distance > stick.radius ? stick.radius / distance : 1;
+    const offsetX = dx * scale;
+    const offsetY = dy * scale;
+    const magnitude = Math.min(Math.hypot(offsetX, offsetY) / stick.radius, 1);
+    const deadZone = 0.12;
+    const strength = magnitude < deadZone ? 0 : (magnitude - deadZone) / (1 - deadZone);
+
+    this.mobileMove.x = distance ? (offsetX / stick.radius) * strength : 0;
+    this.mobileMove.y = distance ? (offsetY / stick.radius) * strength : 0;
+    this.drawMobileJoystick(offsetX, offsetY, true);
+  }
+
+  onMobilePointerUp(pointer) {
+    if (this.mobileJoystick.pointerId !== pointer.id) return;
+    this.mobileJoystick.pointerId = null;
+    this.mobileMove.x = 0;
+    this.mobileMove.y = 0;
+    this.drawMobileJoystick(0, 0, false);
+  }
+
+  destroyMobileControls() {
+    if (!this.mobileJoystick) return;
+    this.input.off('pointerdown', this.onMobilePointerDown, this);
+    this.input.off('pointermove', this.onMobilePointerMove, this);
+    this.input.off('pointerup', this.onMobilePointerUp, this);
+    this.input.off('pointerupoutside', this.onMobilePointerUp, this);
   }
 
   /** Polvo al caminar y gruñidos ocasionales de la horda. */

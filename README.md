@@ -13,10 +13,10 @@ npm run build    # build de producción en dist/
 Añade `?debug` a la URL para ver las hitboxes de física y el contador de FPS / zombies.
 
 ## Controles
-WASD / Flechas: mover · ESC o P: pausa · Enter: jugar (menú) · R: reintentar (Game Over)
+WASD / Flechas: mover · ESC o P: pausa · Enter: jugar (menú) · R: reintentar (Game Over). En teléfono, juega en horizontal: mueve el joystick táctil y toca una tarjeta para elegir una mejora.
 
 ## Opciones (menú > Opciones)
-Volumen (0-100%), sacudida de pantalla, números de daño, mostrar FPS y pantalla completa. Se guardan en `localStorage`.
+Volumen (0-100%), sacudida de pantalla, números de daño, mostrar FPS, ocultar el joystick en PC y pantalla completa. Se guardan en `localStorage`.
 
 ## Sonido y efectos
 Los sonidos se sintetizan con Web Audio (`utils/Sfx.js`), sin archivos de audio: espada, golpe, muerte de zombie, daño, game over, clics del menú y gruñidos ocasionales. El navegador exige un clic antes de reproducir audio, por lo que el primer sonido tras abrir la página puede tardar un instante. Viñeta roja al recibir daño y latido con poca vida, polvo al caminar. El juego se pausa solo si la ventana pierde el foco.
