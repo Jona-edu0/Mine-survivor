@@ -12,6 +12,9 @@ npm run build    # build de producción en dist/
 ```
 Añade `?debug` a la URL para ver las hitboxes de física y el contador de FPS / zombies.
 
+## Instalar como aplicación (PWA)
+Abre el sitio con una conexión segura (GitHub Pages usa HTTPS) y elige **Instalar aplicación** en el menú del navegador. En iPhone o iPad, usa Safari → **Compartir** → **Añadir a pantalla de inicio**. Tras la primera carga, el juego puede abrirse sin conexión; las actualizaciones esperan a que pulses **Actualizar** para no interrumpir una partida.
+
 ## Controles
 WASD / Flechas: mover · ESC o P: pausa · Enter: jugar (menú) · R: reintentar (Game Over). En teléfono, juega en horizontal: mueve el joystick táctil y toca una tarjeta para elegir una mejora.
 

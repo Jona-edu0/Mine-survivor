@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { registerSW } from 'virtual:pwa-register';
 import './styles/style.css';
 import { buildPhaserConfig } from './game/phaserConfig.js';
 import BootScene from './game/scenes/BootScene.js';
@@ -12,6 +13,16 @@ import CreditsScene from './game/scenes/CreditsScene.js';
 import { Sfx } from './game/utils/Sfx.js';
 import { Music } from './game/utils/Music.js';
 
+const updateSW = registerSW({
+  immediate: true,
+  onNeedRefresh() {
+    document.getElementById('pwa-update').hidden = false;
+  },
+  onRegisterError(error) {
+    console.error('No se pudo registrar la aplicación sin conexión.', error);
+  },
+});
+document.getElementById('pwa-update-button').addEventListener('click', () => updateSW(true));
 
 // Muestra los errores en pantalla (además de la consola) para facilitar el diagnóstico.
 function showError(message, stack) {
