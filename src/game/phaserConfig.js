@@ -15,8 +15,8 @@ export function buildPhaserConfig(scenes, parent = 'game-container') {
     antialias: false,
     disableContextMenu: true,
     scale: {
-      mode: Phaser.Scale.FIT, // mantiene 16:9 en cualquier pantalla
-      autoCenter: Phaser.Scale.CENTER_BOTH,
+      mode: Phaser.Scale.FIT,
+      autoCenter: Phaser.Scale.NO_CENTER, // El contenedor flex centra el lienzo.
     },
     physics: {
       default: 'arcade',
