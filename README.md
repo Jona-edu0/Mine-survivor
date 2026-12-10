@@ -55,7 +55,7 @@ Menú principal → **Opciones**, o **Configuración** desde la pausa. Se guarda
 - **Audio:** volumen general, de música y de efectos.
 - **Gráficos:** calidad (Baja/Media/Alta, controla la cantidad de partículas), partículas ambientales, sacudida de pantalla, números de daño, contador de FPS y pantalla completa.
 - **Controles:** WASD + flechas, solo WASD o solo flechas. Botón **Restablecer** (conserva los récords).
-- **Móvil:** juega con el teléfono en horizontal; en vertical aparece un aviso para girarlo. En pantallas táctiles se muestra el campo completo sin recortar los bordes. El joystick táctil se puede ocultar desde **Opciones → Controles**; WASD y flechas siguen disponibles.
+- **Móvil:** juega con el teléfono en horizontal; en vertical aparece un aviso para girarlo. El juego se escala para mostrar el campo completo en el navegador sin recortar los bordes; en pantallas con otra proporción puede dejar márgenes. El joystick táctil se puede ocultar desde **Opciones → Controles**; WASD y flechas siguen disponibles.
 
 ## Sonido
 
@@ -66,7 +66,7 @@ No se usa ningún archivo de audio: todos los efectos y la música se **sintetiz
 ```
 src/main.js                      Arranque, escenas y registro de la PWA
 src/game/config.js               Constantes globales (tamaño, versión, escenas, colores, capas)
-src/game/phaserConfig.js         Configuración de Phaser (escalado ENVELOP, físicas)
+src/game/phaserConfig.js         Configuración de Phaser (escalado FIT, físicas)
 src/game/scenes/                 Pantallas: Boot, Menu, HowTo, Options, Credits, Game, Pause, LevelUp, GameOver, Victory
 src/game/entities/               Jugador, enemigos y jefes (entities/bosses/)
 src/game/systems/                Combate, oleadas, armas, mejoras, jefes, dimensiones, efectos, mundo...
