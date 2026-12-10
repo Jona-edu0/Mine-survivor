@@ -140,6 +140,7 @@ export default class CombatSystem {
     const { x, y } = enemy.body.center;
     const dot = !!(opts && opts.dot);
     const killed = enemy.takeDamage(amount, knockX, knockY, !dot);
+    this.bus.emit('damage-dealt', amount, enemy);
     if (dot) this.effects.dotHit(x, y, amount, killed, enemy);
     else this.effects.enemyHit(x, y, amount, killed, enemy);
 
@@ -160,7 +161,7 @@ export default class CombatSystem {
     const dealt = this.player.takeDamage(amount);
     if (!dealt) return 0;
     this.effects.playerHit(x, y, typeof dealt === 'number' ? dealt : amount);
-    this.bus.emit('player-damaged', this.player);
+    this.bus.emit('player-damaged', this.player, typeof dealt === 'number' ? dealt : amount);
     if (this.player.dead) this.bus.emit('player-died');
     return dealt;
   }

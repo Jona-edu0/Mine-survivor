@@ -1,4 +1,6 @@
 import { GAME, DEPTH } from '../config.js';
+import { Settings } from '../utils/Settings.js';
+import { currentQuality } from '../utils/Quality.js';
 
 /**
  * Ambiente visual de la dimensión: velo de color (iluminación), color de fondo y partículas
@@ -15,10 +17,17 @@ export default class AmbienceSystem {
       .setDepth(DEPTH.HUD - 2)
       .setAlpha(0);
     this.emitter = null;
+    this.current = null;
+  }
+
+  /** Vuelve a aplicar el ambiente (tras cambiar la calidad o las partículas en Opciones). */
+  refresh() {
+    if (this.current) this.apply(this.current);
   }
 
   apply(ambient) {
     const { scene } = this;
+    this.current = ambient;
     scene.cameras.main.setBackgroundColor(ambient.background);
     this.overlay.setTint(ambient.tint).setAlpha(ambient.alpha);
     if (this.emitter) {
@@ -26,7 +35,8 @@ export default class AmbienceSystem {
       this.emitter = null;
     }
     const p = ambient.particles;
-    if (!p) return;
+    const density = currentQuality().ambient;
+    if (!p || !Settings.get('ambientParticles') || density <= 0) return;
     const fromBottom = p.speedY[1] < 0;
     this.emitter = scene.add
       .particles(0, 0, p.texture, {
@@ -37,8 +47,8 @@ export default class AmbienceSystem {
         speedX: { min: -15, max: 15 },
         scale: { start: 1.6, end: 0 },
         alpha: { start: 0.9, end: 0 },
-        frequency: p.frequency,
-        maxAliveParticles: 60, // límite de partículas simultáneas
+        frequency: p.frequency / density, // menos calidad = más separadas
+        maxAliveParticles: Math.max(4, Math.round(60 * density)), // límite de partículas simultáneas
         blendMode: p.blend,
       })
       .setScrollFactor(0)

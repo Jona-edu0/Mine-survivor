@@ -154,6 +154,7 @@ export default class Weapon {
     const target = this.findTarget();
     if (target) {
       this.attack(target);
+      this.ctx.bus?.emit('weapon-fired', this, target);
       this.cooldownLeft = this.cooldownMs;
     } else {
       this.cooldownLeft = 0; // listo para atacar en cuanto aparezca un enemigo

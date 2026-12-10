@@ -3,7 +3,8 @@ import { SCENES, GAME, COLORS } from '../config.js';
 import { createText, drawPanel } from '../ui/UIKit.js';
 import PixelButton from '../ui/PixelButton.js';
 import { Settings } from '../utils/Settings.js';
-import { formatTime } from '../utils/format.js';
+import { formatTime, formatNumber } from '../utils/format.js';
+import { combatRows, drawWeaponIcons, staggerIn } from '../ui/ResultWidgets.js';
 import { Music } from '../utils/Music.js';
 import { changeScene } from '../utils/SceneTransitions.js';
 
@@ -25,6 +26,7 @@ export default class VictoryScene extends Phaser.Scene {
       weapons: data?.weapons ?? [],
       passives: data?.passives ?? 0,
       relics: data?.relics ?? [],
+      combat: data?.combat ?? {},
     };
     const best = Settings.get('bestWinMs');
     this.isRecord = best === 0 || (this.result.timeMs > 0 && this.result.timeMs < best);
@@ -59,31 +61,30 @@ export default class VictoryScene extends Phaser.Scene {
     const g = this.add.graphics();
     drawPanel(g, W / 2 - 300, 138, 600, 262);
     const r = this.result;
+    const combat = combatRows(r.combat);
     const rows = [
       ['Tiempo total', formatTime(r.timeMs), COLORS.yellow],
       ['Jefes derrotados', `${r.bosses.length}/3`, COLORS.gold],
-      ['Enemigos eliminados', String(r.kills), COLORS.yellow],
+      ['Enemigos eliminados', formatNumber(r.kills), COLORS.yellow],
       ['Nivel alcanzado', String(r.level), COLORS.green],
       ['Habilidades · reliquias', `${r.passives} · ${r.relics.length}`, COLORS.text],
+      combat[0],
+      combat[1],
     ];
+    const objs = [];
     rows.forEach(([label, value, color], i) => {
-      const y = 168 + i * 32;
-      createText(this, W / 2 - 272, y, label, 13).setOrigin(0, 0.5);
-      createText(this, W / 2 + 272, y, value, 13, color).setOrigin(1, 0.5);
+      const y = 160 + i * 26;
+      objs.push(createText(this, W / 2 - 272, y, label, 13).setOrigin(0, 0.5));
+      objs.push(createText(this, W / 2 + 272, y, value, 13, color).setOrigin(1, 0.5));
     });
 
     // Armas obtenidas
-    createText(this, W / 2 - 272, 340, 'Armas', 13).setOrigin(0, 0.5);
-    r.weapons.slice(0, 6).forEach((w, i) => {
-      const x = W / 2 + 272 - 28 - (r.weapons.length - 1 - i) * 52;
-      g.fillStyle(w.evolved ? 0xffd24a : 0x000000, 1).fillRect(x - 22, 322, 44, 44);
-      g.fillStyle(0x8b8b8b, 1).fillRect(x - 20, 324, 40, 40);
-      this.add.image(x, 343, w.icon).setScale(3);
-      createText(this, x + 18, 363, w.level >= w.maxLevel ? 'MAX' : String(w.level), 8, COLORS.yellow).setOrigin(1, 1);
-      if (w.evolved) this.add.image(x + 12, 330, 'icon_evolved');
-    });
+    objs.push(createText(this, W / 2 - 272, 360, 'Armas', 13).setOrigin(0, 0.5));
+    const shown = Math.min(r.weapons.length, 6);
+    objs.push(...drawWeaponIcons(this, g, r.weapons, { x: W / 2 + 272 - 22 - (shown - 1) * 52, y: 360 }));
+    staggerIn(this, objs, { delay: 500, step: 60 });
 
-    createText(this, W / 2, 384, r.bosses.join(' · '), 9, COLORS.gold);
+    createText(this, W / 2, 392, r.bosses.join(' · '), 9, COLORS.gold);
     if (this.isRecord) {
       const badge = createText(this, W / 2, 414, '¡NUEVO RÉCORD DE VICTORIA!', 12, COLORS.green);
       this.tweens.add({ targets: badge, alpha: 0.3, duration: 450, yoyo: true, repeat: -1 });

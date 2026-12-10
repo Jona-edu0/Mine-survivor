@@ -5,3 +5,8 @@ export function formatTime(ms) {
   const s = String(total % 60).padStart(2, '0');
   return `${m}:${s}`;
 }
+
+/** Número con separador de miles (12,345). */
+export function formatNumber(n) {
+  return Math.round(Number.isFinite(n) ? n : 0).toLocaleString('en-US');
+}

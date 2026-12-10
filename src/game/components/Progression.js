@@ -3,7 +3,8 @@ import { XP } from '../config.js';
 /** Experiencia necesaria para subir DESDE `level` al siguiente. */
 export function xpRequired(level, cfg = XP) {
   const n = Math.max(0, level - 1);
-  return Math.round(cfg.base + cfg.linear * n + cfg.curve * Math.pow(n, cfg.exponent));
+  const late = cfg.late ? cfg.late.perLevel * Math.pow(Math.max(0, n - cfg.late.from + 1), cfg.late.exponent) : 0;
+  return Math.round(cfg.base + cfg.linear * n + cfg.curve * Math.pow(n, cfg.exponent) + late);
 }
 
 /** Nivel y experiencia del jugador. Sin dependencias de Phaser. */

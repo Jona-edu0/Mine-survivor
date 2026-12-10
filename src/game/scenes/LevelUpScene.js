@@ -26,7 +26,6 @@ export default class LevelUpScene extends Phaser.Scene {
 
   create() {
     const { level, choices, title: customTitle, subtitle } = this.payload;
-    const touch = this.sys.game.device.input.touch;
     this.chosen = false;
     this.locked = true; // evita elegir sin querer al abrirse
     this.cards = [];
@@ -58,7 +57,7 @@ export default class LevelUpScene extends Phaser.Scene {
     const title = createText(this, W / 2, 100, customTitle ?? `¡NIVEL ${level}!`, customTitle ? 30 : 34, customTitle ? '#ffd24a' : '#80ff20', { stroke: '#0a2a00', strokeThickness: 6 });
     title.setScale(0.2);
     this.tweens.add({ targets: title, scale: 1, duration: 380, ease: 'Back.easeOut' });
-    createText(this, W / 2, 134, subtitle ?? (touch ? 'Toca una tarjeta para elegirla' : 'Elige una mejora'), 12, COLORS.text);
+    createText(this, W / 2, 134, subtitle ?? 'Elige una mejora', 12, COLORS.text);
 
     // Tarjetas centradas según cuántas haya
     const n = choices.length;

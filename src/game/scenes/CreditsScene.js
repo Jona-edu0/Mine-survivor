@@ -3,11 +3,11 @@ import { SCENES, GAME, COLORS } from '../config.js';
 import { createText, drawPanel } from '../ui/UIKit.js';
 import PixelButton from '../ui/PixelButton.js';
 import { changeScene } from '../utils/SceneTransitions.js';
+import { buildBackdrop } from '../ui/Backdrop.js';
 import { CREDITS } from '../data/credits.js';
 import { CREDITS_PANEL, layoutCredits } from '../ui/creditsLayout.js';
 
 const W = GAME.WIDTH;
-const H = GAME.HEIGHT;
 
 /**
  * Pantalla de Créditos. Reutiliza el estilo del menú (suelo, cielo, nubes, brasas, panel y botón
@@ -22,7 +22,7 @@ export default class CreditsScene extends Phaser.Scene {
     this.transitioning = false;
     this.cameras.main.fadeIn(300, 0, 0, 0);
 
-    this.buildBackground();
+    this.backdrop = buildBackdrop(this, { cloudCount: 5, cloudMaxY: 100, emberFrequency: 110 });
     const appear = []; // elementos que entran en orden: { obj, dy }
 
     // Título destacado
@@ -58,12 +58,7 @@ export default class CreditsScene extends Phaser.Scene {
   }
 
   update(time, delta) {
-    this.ground.tilePositionX += delta * 0.03;
-    this.ground.tilePositionY += delta * 0.012;
-    for (const c of this.clouds) {
-      c.x += c.speed * delta * 0.001;
-      if (c.x > W + 120) c.x = -120;
-    }
+    this.backdrop.update(delta);
   }
 
   goBack() {
@@ -120,42 +115,5 @@ export default class CreditsScene extends Phaser.Scene {
     }
     g.y = 0;
     return g;
-  }
-
-  /* ----------------------------- Fondo ----------------------------- */
-
-  buildBackground() {
-    this.ground = this.add.tileSprite(0, 0, W, H, 'ground').setOrigin(0).setDepth(0);
-
-    const sky = this.add.graphics().setDepth(1);
-    const bands = 9;
-    for (let i = 0; i < bands; i++) {
-      sky.fillStyle(0x2b0a24, 0.78 * (1 - i / bands));
-      sky.fillRect(0, i * (H / bands), W, H / bands + 1);
-    }
-
-    this.clouds = [];
-    for (let i = 0; i < 5; i++) {
-      const cloud = this.add.image(Phaser.Math.Between(0, W), Phaser.Math.Between(20, 100), 'cloud').setAlpha(0.6).setDepth(2);
-      cloud.speed = Phaser.Math.Between(8, 22);
-      this.clouds.push(cloud);
-    }
-
-    this.add.image(40, H + 30, 'tree_oak').setOrigin(0.5, 1).setScale(2.5).setDepth(5);
-    this.add.image(W - 40, H + 30, 'tree_dark').setOrigin(0.5, 1).setScale(2.5).setDepth(5);
-
-    this.add
-      .particles(0, 0, 'px_ember', {
-        x: { min: 0, max: W },
-        y: H + 10,
-        lifespan: { min: 3000, max: 6000 },
-        speedY: { min: -70, max: -25 },
-        speedX: { min: -15, max: 15 },
-        scale: { start: 1.6, end: 0 },
-        alpha: { start: 1, end: 0 },
-        frequency: 110,
-        blendMode: 'ADD',
-      })
-      .setDepth(7);
   }
 }

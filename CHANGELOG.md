@@ -5,6 +5,40 @@ Formato de identificador: `vMAYOR.MENOR.PARCHE`. Cada entrega se empaqueta como
 La versión vive en `package.json` y en `GAME.VERSION` (`src/game/config.js`);
 `npm test` comprueba que coincidan y que exista su entrada en este archivo.
 
+## [v0.8.0] - Enemigos: aparición continua, escalado adaptativo y variantes
+(Bloque 1 del Prompt 5. La economía de esmeraldas llega en la v0.9.0 y las armas nuevas en la v1.0.0.)
+- **Aparición continua** (`systems/SpawnDirector.js`): los enemigos aparecen sin parar con un ritmo que crece con la partida (de ~0,5 a ~2,6 por segundo, con tope absoluto). Cada 40 s empieza una "oleada" (etapa) que sube la dificultad y puede traer enemigos nuevos (garantizados al empezar). Las oleadas clásicas siguen disponibles con `?waves=classic` en la URL.
+- **Hordas:** cada 3 etapas hay un momento de mayor intensidad (aviso, ritmo doble, más élites). El HUD muestra "¡HORDA INMINENTE!" y "¡HORDA!".
+- **Direcciones:** los enemigos llegan dispersos, en chorro, desde dos lados o rodeando al jugador, y el patrón cambia cada pocos segundos.
+- **Escalado adaptativo** (`PlayerPower`, `Difficulty`): vida, daño, velocidad y ritmo de aparición dependen del tiempo, la dimensión y el poder del jugador (nivel, daño, velocidad de ataque, armas, mejoras, vida y defensa), con rendimientos decrecientes y topes duros. La experiencia que da cada enemigo NO depende del poder del jugador.
+- **Variantes** (`data/spawning.js`): Resistente, Veloz, Salvaje y Sabio, más **Élite** (dorado, grande, resistente, mucha XP). Cada una tiene su color y tamaño. Tienen recompensa de esmeraldas preparada para la v0.9.0.
+- **Rendimiento:** tope de enemigos vivos (hasta 113, 140 como máximo absoluto) que baja con la calidad gráfica (70 % en Baja, 85 % en Media); si un tipo está al tope se prueba con otros, y si no se puede aparecer no se acumulan ráfagas.
+- **Experiencia para partidas largas:** a partir del nivel 15 cada nivel exige algo más (los primeros niveles no cambian). Cuando no quedan mejoras normales siguen saliendo tres opciones útiles (Festín, Vigor y Piedra de afilar).
+- Tutorial actualizado. Nueva suite `tests/spawning.test.js` (23 pruebas).
+
+## [v0.6.0] - Acabado final: interfaz, audio, efectos y estabilidad
+**Interfaz**
+- Menú principal rediseñado: entrada animada del título y los botones, efecto al pasar el cursor (todos los botones), récords visibles y música propia. El fondo animado se comparte entre pantallas (`ui/Backdrop.js`).
+- Nueva pantalla de **Opciones** con pestañas (Audio, Gráficos, Controles), accesible desde el menú y desde la pausa: volumen general, de música y de efectos, calidad gráfica, partículas ambientales, sacudida, números de daño, FPS, pantalla completa y esquema de teclas (WASD + flechas / solo WASD / solo flechas). Todo se guarda en el navegador.
+- Nuevo **Cómo jugar** por páginas (`data/tutorial.js`) y tutorial opcional la primera vez que se pulsa Jugar (se puede saltar y no se repite).
+- Pausa con **Configuración**: abre Opciones encima sin reanudar la partida.
+- Game Over y Victoria: estadísticas de combate (daño infligido y recibido, golpe más fuerte, vida recuperada), armas usadas y animación de entrada.
+
+**Jugador y efectos**
+- Flecha de dirección, pulso al atacar y efecto de curación (cruces, número verde y sonido).
+- Calidad gráfica Baja/Media/Alta: controla la cantidad de partículas de efectos y del ambiente desde un único punto.
+- El Overworld tiene ahora luz cálida y hojas flotando (antes no tenía ambiente).
+- Controles táctiles: palanca virtual en pantallas táctiles (`?touch` en la URL para probarla en PC).
+
+**Audio**
+- Volúmenes separados (general × música × efectos). Música propia para el menú y para los combates contra jefes, además de la de cada dimensión. Sonido de curación.
+- Corrección: la música sonaba muy baja y la del Nether usaba notas casi inaudibles en altavoces pequeños; el audio se reanuda con el primer clic o tecla.
+
+**Estabilidad**
+- Corrección: el volumen de música por defecto no coincidía con ningún paso del selector y el primer clic la silenciaba.
+- Nueva suite `tests/polish.test.js` (ajustes, calidad, controles, tutorial, escenas, sonidos y auditoría de fugas de listeners/temporizadores).
+- README completo para el concurso.
+
 ## [v0.5.2] - Pantalla de Créditos
 - Nueva escena de Créditos (`CreditsScene`) con el título CECITE BROTHERS, desarrolladores, docente organizador e institución, en estilo pixel art de Minecraft y con animación de aparición.
 - Botón "Créditos" en el menú principal y botón "Volver al menú" (también con ESC, ENTER o Retroceso).

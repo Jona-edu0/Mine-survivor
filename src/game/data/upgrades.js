@@ -147,6 +147,26 @@ export const FALLBACK_UPGRADES = [
     instant: { healPct: 0.35 },
     repeatable: true,
   },
+  // En partidas largas, cuando ya no quedan mejoras normales, estas siguen dando algo útil (pequeño, para no desequilibrar)
+  {
+    id: 'vigor',
+    name: 'Vigor',
+    icon: 'icon_health',
+    type: 'consumable',
+    description: 'Un poco más de vida máxima y te curas.',
+    levels: [[{ stat: 'maxHealth', value: 8 }]],
+    instant: { healPct: 0.2 },
+    repeatable: true,
+  },
+  {
+    id: 'whetstone',
+    name: 'Piedra de afilar',
+    icon: 'icon_damage',
+    type: 'consumable',
+    description: 'Tus armas hacen un poco más de daño.',
+    levels: [[{ stat: 'damagePct', value: 0.03 }]],
+    repeatable: true,
+  },
 ];
 
 /* ----------------------------- Formato de textos ----------------------------- */

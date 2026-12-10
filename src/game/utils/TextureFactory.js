@@ -271,6 +271,19 @@ export function generateTextures(scene) {
   createCanvasTexture(scene, 'slash_arc', 160, 160, (ctx) =>
     drawSlashArc(ctx, 160, (SWORD.arcDeg * Math.PI) / 180));
 
+  // Indicador de dirección del jugador (apunta a la derecha; se rota por código)
+  createCanvasTexture(scene, 'dir_arrow', 10, 10, (ctx) => {
+    const rows = ['0010000000', '0011000000', '0011100000', '0011110000', '0011111000', '0011110000', '0011100000', '0011000000', '0010000000', '0000000000'];
+    rows.forEach((row, y) => [...row].forEach((c, x) => {
+      if (c === '1') { ctx.fillStyle = x <= 2 ? '#7a4a00' : '#ffd24a'; ctx.fillRect(x, y, 1, 1); }
+    }));
+  });
+  // Cruz de curación
+  createCanvasTexture(scene, 'heal_plus', 9, 9, (ctx) => {
+    ctx.fillStyle = '#1f6b2a'; ctx.fillRect(2, 0, 5, 9); ctx.fillRect(0, 2, 9, 5);
+    ctx.fillStyle = '#5dff7a'; ctx.fillRect(3, 1, 3, 7); ctx.fillRect(1, 3, 7, 3);
+  });
+
   [['px_white', '#ffffff'], ['px_green', '#6aa84f'], ['px_ember', '#ff8a1f'], ['px_dirt', '#8a6a43'], ['px_xp', '#b6ff3a'], ['px_portal', '#b36cff'], ['px_smoke', '#7a7a7a'], ['px_water', '#4aa8ff']].forEach(([key, color]) =>
     createCanvasTexture(scene, key, 4, 4, (ctx) => {
       ctx.fillStyle = color;

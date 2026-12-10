@@ -15,8 +15,8 @@ export function buildPhaserConfig(scenes, parent = 'game-container') {
     antialias: false,
     disableContextMenu: true,
     scale: {
-      mode: Phaser.Scale.FIT,
-      autoCenter: Phaser.Scale.NO_CENTER, // El contenedor flex centra el lienzo.
+      mode: Phaser.Scale.ENVELOP, // llena el viewport sin deformar la imagen
+      autoCenter: Phaser.Scale.CENTER_BOTH,
     },
     physics: {
       default: 'arcade',

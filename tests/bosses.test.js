@@ -918,7 +918,7 @@ test('Música: un único temporizador, una por dimensión, se detiene del todo y
   Music.setTimers({ setInterval: () => { timers.set++; return timers.set; }, clearInterval: () => { timers.cleared++; } });
   const ctx = fakeAudio();
   assert.equal(Music.init({ context: ctx }), true);
-  Settings.set('music', true);
+  Settings.set('musicVolume', 0.7);
   Settings.set('volume', 0.75);
 
   Music.start('overworld');
@@ -955,11 +955,11 @@ test('Música: un único temporizador, una por dimensión, se detiene del todo y
   // ajustes y contexto bloqueado
   const silent = fakeAudio();
   Music.init({ context: silent });
-  Settings.set('music', false);
+  Settings.set('musicVolume', 0);
   Music.start('overworld');
   assert.equal(silent.log.osc, 0, 'música desactivada: silencio');
   Music.stop();
-  Settings.set('music', true);
+  Settings.set('musicVolume', 0.7);
   Settings.set('volume', 0);
   Music.start('overworld');
   assert.equal(silent.log.osc, 0, 'volumen 0: silencio');

@@ -7,9 +7,10 @@ import { TAU } from '../utils/math.js';
  * encima de él ni demasiado lejos), dentro del mundo y fuera de obstáculos.
  * Función pura (fácil de probar). Devuelve { x, y } o null.
  */
-export function findSpawnPosition(rng, { center, minR, maxR, bounds, margin, obstacles = [], hazards = [], padding = 0, tries = 24 }) {
+export function findSpawnPosition(rng, { center, minR, maxR, bounds, margin, obstacles = [], hazards = [], padding = 0, tries = 24, hint = null }) {
   for (let i = 0; i < tries; i++) {
-    const angle = rng() * TAU;
+    // `hint` = { angle, spread }: dirección preferida. Si en el 60 % de los intentos no hay sitio, se acepta cualquier dirección
+    const angle = hint && i < tries * 0.6 ? hint.angle + (rng() - 0.5) * 2 * hint.spread : rng() * TAU;
     const r = minR + rng() * (maxR - minR);
     const x = center.x + Math.cos(angle) * r;
     const y = center.y + Math.sin(angle) * r;
@@ -54,7 +55,7 @@ export default class EnemySpawner {
   }
 
   /** Acepta (true) o rechaza (false) una aparición. `mods` viene de la dificultad. */
-  requestSpawn(typeId, mods) {
+  requestSpawn(typeId, mods, hint = null) {
     if (this.enemies.activeCount + this.pending.length >= mods.maxAlive) return false;
     const cap = this.caps[typeId] ?? Infinity;
     if (this.enemies.countActiveByType(typeId) + this.pendingOfType(typeId) >= cap) return false;
@@ -69,6 +70,7 @@ export default class EnemySpawner {
       hazards: this.hazards,
       padding: this.cfg.obstaclePadding,
       tries: this.cfg.tries,
+      hint,
     });
     if (!pos) return false;
 

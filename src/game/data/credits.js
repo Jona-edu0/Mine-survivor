@@ -4,7 +4,7 @@
  */
 export const CREDITS = {
   label: 'CRÉDITOS',
-  title: 'CECyTE BROTHERS',
+  title: 'CECITE BROTHERS',
   sections: [
     {
       heading: 'Desarrolladores',

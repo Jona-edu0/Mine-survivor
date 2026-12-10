@@ -18,7 +18,11 @@ export const DIMENSIONS = {
     bossAfterMs: BOSS_INTERVAL_MS,
     world: { ...WORLD, groundTexture: 'ground', hazardRadius: 0 },
     spawnTable: SPAWN_TABLE,
-    ambient: { background: '#4a7f2e', tint: 0xffffff, alpha: 0, particles: null },
+    // Luz cálida de día y hojas que flotan despacio (pocas: es el ambiente más tranquilo)
+    ambient: {
+      background: '#4a7f2e', tint: 0xfff1b0, alpha: 0.07,
+      particles: { texture: 'px_green', speedY: [-8, 22], blend: 'NORMAL', frequency: 420 },
+    },
     music: 'overworld',
     transition: null,
   },

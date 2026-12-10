@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import Health from '../components/Health.js';
 import PlayerStats from '../components/PlayerStats.js';
 import { PLAYER } from '../config.js';
+import { Settings } from '../utils/Settings.js';
+import { movementAxis } from '../utils/controls.js';
 
 const { KeyCodes } = Phaser.Input.Keyboard;
 
@@ -19,6 +21,10 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     this.health = new Health(config.maxHealth);
     this.dead = false;
     this.hitTintUntil = 0;
+    this.touchInput = { x: 0, y: 0 }; // lo escribe la palanca táctil (ui/TouchControls.js)
+    this.facing = { x: 1, y: 0 }; // última dirección de movimiento (indicador y orientación)
+    this.pulseMs = 0; // pulso de ataque (se descuenta con delta)
+    this.onHealed = null; // la escena lo usa para mostrar el efecto de curación
 
     const r = config.hitRadius;
     this.body.setCircle(r, this.width / 2 - r, config.hitCenterY - r);
@@ -50,21 +56,17 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.graceMs > 0) this.graceMs = Math.max(0, this.graceMs - delta);
     this.handleMovement();
     this.handleDamageFeedback(time);
+    this.handlePulse(delta);
     this.setDepth(this.y + this.config.depthOffset);
   }
 
   handleMovement() {
-    const k = this.keys;
-    const touch = this.scene.mobileMove ?? { x: 0, y: 0 };
-    const dx = (k.right.isDown || k.right2.isDown ? 1 : 0)
-      - (k.left.isDown || k.left2.isDown ? 1 : 0) + touch.x;
-    const dy = (k.down.isDown || k.down2.isDown ? 1 : 0)
-      - (k.up.isDown || k.up2.isDown ? 1 : 0) + touch.y;
+    const { x: dx, y: dy } = movementAxis(this.keys, Settings.get('controls'), this.touchInput);
 
     if (dx !== 0 || dy !== 0) {
-      const length = Math.hypot(dx, dy);
-      const speed = Math.min(length, 1) * this.speed;
-      this.body.setVelocity((dx / length) * speed, (dy / length) * speed);
+      this.body.setVelocity(dx * this.speed, dy * this.speed);
+      this.facing.x = dx;
+      this.facing.y = dy;
       this.anims.play('player-walk', true);
     } else {
       this.body.setVelocity(0, 0);
@@ -86,6 +88,21 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     this.setAlpha(invulnerable && Math.floor(time / 80) % 2 ? 0.45 : 1);
   }
 
+  /** Pequeño "golpe" visual al atacar: el sprite se estira un instante hacia el enemigo. */
+  attackPulse() {
+    this.pulseMs = 110;
+  }
+
+  handlePulse(delta) {
+    if (this.pulseMs > 0) {
+      this.pulseMs = Math.max(0, this.pulseMs - delta);
+      const t = this.pulseMs / 110; // 1 → 0
+      this.setScale(1 + 0.12 * t, 1 - 0.08 * t);
+    } else if (this.scaleX !== 1 || this.scaleY !== 1) {
+      this.setScale(1);
+    }
+  }
+
   /** Recalcula velocidad y vida máxima tras elegir una mejora. */
   refreshStats() {
     this.speed = this.config.speed * this.stats.moveSpeedMult;
@@ -96,7 +113,10 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   heal(amount) {
+    const before = this.health.current;
     this.health.heal(amount);
+    const gained = this.health.current - before;
+    if (gained > 0 && this.onHealed) this.onHealed(gained);
   }
 
   grantGrace(ms) {

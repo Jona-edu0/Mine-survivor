@@ -9,7 +9,7 @@ const { test, done } = createRunner('créditos');
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
 test('Contenido: título, desarrolladores, docente e institución exactos', () => {
-  assert.equal(CREDITS.title, 'CECyTE BROTHERS');
+  assert.equal(CREDITS.title, 'CECITE BROTHERS');
   const by = Object.fromEntries(CREDITS.sections.map((s) => [s.heading, s.lines]));
   assert.deepEqual(by['Desarrolladores'], ['Brandon Ulises Meléndrez Angulo', 'Jonathan Eduardo López Leal']);
   assert.deepEqual(by['Docente organizador del concurso'], ['Jacobo Gaxiola Montoya']);
@@ -55,9 +55,8 @@ test('Diseño: un texto demasiado largo se reduce o se divide, nunca se sale', (
 test('Integración: botón Créditos en el menú y escena registrada', () => {
   assert.equal(SCENES.CREDITS, 'Credits');
   const menu = read('src/game/scenes/MenuScene.js');
-  assert.ok(menu.includes("'Créditos'") && menu.includes('openCredits'), 'el menú tiene el botón');
-  assert.ok(/openCredits\(\) \{[^}]*SCENES\.CREDITS/s.test(menu), 'el botón abre la escena de créditos');
-  assert.ok(menu.includes('this.mainButtons = ['), 'el botón forma parte de los botones del menú (se desactiva con los modales)');
+  assert.ok(/'Créditos', \(\) => this\.open\(SCENES\.CREDITS\)/.test(menu), 'el botón Créditos abre la escena de créditos');
+  assert.ok(menu.includes('this.mainButtons = ['), 'el botón forma parte de los botones del menú');
   const main = read('src/main.js');
   assert.ok(main.includes('CreditsScene') && /scenes = \[[^\]]*CreditsScene/.test(main), 'la escena está registrada');
 });

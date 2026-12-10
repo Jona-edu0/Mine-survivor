@@ -59,6 +59,9 @@ export default class UpgradeCard extends Phaser.GameObjects.Container {
       this.pressed = false;
       if (clicked) onSelect(index);
     });
+    this.on('pointerupoutside', () => {
+      this.pressed = false;
+    });
     this.draw();
   }
 

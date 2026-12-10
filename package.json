@@ -1,6 +1,6 @@
 {
   "name": "minecraft-survivors",
-  "version": "0.5.2",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "description": "Minecraft Survivors: survival por hordas top-down con Phaser 3",
@@ -8,13 +8,13 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node tests/logic.test.js && node tests/waves.test.js && node tests/weapons.test.js && node tests/bosses.test.js && node tests/credits.test.js"
+    "test": "node tests/logic.test.js && node tests/waves.test.js && node tests/weapons.test.js && node tests/bosses.test.js && node tests/credits.test.js && node tests/polish.test.js && node tests/spawning.test.js"
   },
   "dependencies": {
     "phaser": "^3.90.0"
   },
   "devDependencies": {
-    "vite": "^5.4.0",
-    "vite-plugin-pwa": "1.1.0"
+    "vite-plugin-pwa": "1.1.0",
+    "vite": "^5.4.0"
   }
 }

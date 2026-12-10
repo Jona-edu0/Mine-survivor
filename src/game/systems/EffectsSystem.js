@@ -1,8 +1,22 @@
 import { DEPTH, GAME, FEEDBACK } from '../config.js';
 import { Settings } from '../utils/Settings.js';
 import { Sfx } from '../utils/Sfx.js';
+import { scaledCount, shouldEmitSingle } from '../utils/Quality.js';
 import FloatingTextPool from '../ui/FloatingTextPool.js';
 import FxPool from './FxPool.js';
+
+/**
+ * Aplica la calidad gráfica a un emisor: `explode(n, x, y)` genera menos partículas en calidad
+ * media/baja (y en baja solo una parte de los destellos de 1 partícula). Un único punto de control.
+ */
+function withQuality(emitter) {
+  const explode = emitter.explode.bind(emitter);
+  emitter.explode = (count, x, y) => {
+    if (count <= 1) return shouldEmitSingle() ? explode(count, x, y) : undefined;
+    return explode(scaledCount(count), x, y);
+  };
+  return emitter;
+}
 
 /**
  * "Game feel": partículas, números de daño, viñeta de daño y sonidos de
@@ -116,6 +130,8 @@ export default class EffectsSystem {
       spark: scene.add.particles(0, 0, 'px_white', { emitting: false, lifespan: { min: 150, max: 300 }, speed: { min: 30, max: 110 }, scale: { start: 1.2, end: 0 }, alpha: { start: 1, end: 0 } }).setDepth(DEPTH.EFFECTS),
       fire: this.fireEmitter,
     };
+    [this.hitEmitter, this.deathEmitter, this.xpEmitter, this.levelEmitter, this.portalEmitter, this.fireEmitter, this.smokeEmitter, this.dustEmitter,
+      this.trailEmitters.gold, this.trailEmitters.water, this.trailEmitters.spark].forEach(withQuality);
     this.boltGfx = scene.add.graphics().setDepth(DEPTH.EFFECTS + 5);
     this.bolts = []; // rayos activos: { points, life }
   }
@@ -303,6 +319,16 @@ export default class EffectsSystem {
   }
 
   /** Una mejora de arma o pasiva elegida. */
+  /** Curación: cruces verdes que suben y un destello verde. */
+  heal(x, y, amount = 0) {
+    for (let i = 0; i < 3; i++) {
+      this.spawnFx.spawn({ x: x + (i - 1) * 14, y: y - 18, duration: 700 + i * 120, texture: 'heal_plus', scaleFrom: 1.2, scaleTo: 2.2, alphaFrom: 1, alphaTo: 0, vy: -0.045 });
+    }
+    this.xpEmitter.explode(6, x, y - 10);
+    if (amount >= 1) this.damageNumber(x, y - 30, `+${Math.round(amount)}`, '#5dff7a');
+    Sfx.play('heal');
+  }
+
   weaponUpgrade(x, y) {
     this.levelEmitter.explode(14, x, y);
   }

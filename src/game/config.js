@@ -9,7 +9,7 @@ export const GAME = {
   WIDTH: 960,
   HEIGHT: 540,
   TITLE: 'Minecraft Survivors',
-  VERSION: '0.5.2',
+  VERSION: '0.8.0',
 };
 
 export const SCENES = {
@@ -21,6 +21,8 @@ export const SCENES = {
   LEVEL_UP: 'LevelUp',
   VICTORY: 'Victory',
   CREDITS: 'Credits',
+  OPTIONS: 'Options',
+  HOWTO: 'HowTo',
 };
 
 // Las entidades se ordenan por su coordenada Y (efecto top-down). Estos
@@ -105,6 +107,8 @@ export const XP = {
   linear: 9,
   curve: 2,
   exponent: 1.5,
+  // Partidas largas: a partir del nivel `from` cada nivel exige algo más (los primeros niveles no cambian)
+  late: { from: 15, perLevel: 1.2, exponent: 2 },
   pickupRadius: 60, // px a los que los orbes empiezan a volar hacia el jugador
   collectRadius: 16, // px a los que se absorben
   magnetStartSpeed: 90, // px/s al empezar a volar

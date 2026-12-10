@@ -10,6 +10,8 @@ import GameOverScene from './game/scenes/GameOverScene.js';
 import LevelUpScene from './game/scenes/LevelUpScene.js';
 import VictoryScene from './game/scenes/VictoryScene.js';
 import CreditsScene from './game/scenes/CreditsScene.js';
+import OptionsScene from './game/scenes/OptionsScene.js';
+import HowToScene from './game/scenes/HowToScene.js';
 import { Sfx } from './game/utils/Sfx.js';
 import { Music } from './game/utils/Music.js';
 
@@ -48,7 +50,7 @@ for (const type of ['pointerdown', 'touchend', 'keydown']) {
   }, { passive: true });
 }
 
-const scenes = [BootScene, MenuScene, GameScene, PauseScene, LevelUpScene, GameOverScene, VictoryScene, CreditsScene];
+const scenes = [BootScene, MenuScene, GameScene, PauseScene, LevelUpScene, GameOverScene, VictoryScene, CreditsScene, OptionsScene, HowToScene];
 
 // Espera (máx. 1.5 s) a la fuente pixel para que el primer texto no salga con otra tipografía.
 const fontReady = document.fonts

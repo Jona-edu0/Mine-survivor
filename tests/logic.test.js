@@ -408,11 +408,17 @@ test('UpgradeSystem: si no quedan mejoras se ofrece un consumible', () => {
   const ctx = { playerLevel: 99, weaponTags: ['melee'] };
   for (const d of UPGRADES) while (up.levelOf(d.id) < up.maxLevel(d)) up.apply(d.id);
   const picks = up.rollChoices(3, ctx);
-  assert.equal(picks.length, 1);
-  assert.equal(picks[0].id, 'feast');
+  // En partidas largas siguen saliendo 3 opciones útiles (antes solo había una)
+  assert.deepEqual(picks.map((p) => p.id), ['feast', 'vigor', 'whetstone']);
   up.apply('feast');
   up.apply('feast'); // repetible
   assert.equal(up.levelOf('feast'), 2);
+  const hp = up.stats.maxHealthBonus;
+  const dmg = up.stats.damageMult;
+  up.apply('vigor'); up.apply('vigor');
+  up.apply('whetstone'); up.apply('whetstone');
+  assert.equal(up.stats.maxHealthBonus, hp + 16, 'vigor suma vida máxima cada vez');
+  assert.ok(Math.abs(up.stats.damageMult - (dmg + 0.06)) < 1e-9, 'la piedra de afilar suma daño cada vez (poco)');
 });
 
 // ---------------------------------------------------------------- Estadísticas y armas

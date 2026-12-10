@@ -28,11 +28,15 @@ export default class PixelButton extends Phaser.GameObjects.Container {
     scene.add.existing(this);
 
     this.on('pointerover', () => {
-      if (this.enabled) Sfx.play('hover');
+      if (this.enabled) {
+        Sfx.play('hover');
+        this.grow(1.04);
+      }
       this.draw('hover');
     });
     this.on('pointerout', () => {
       this.pressed = false;
+      this.grow(1);
       this.draw('normal');
     });
     this.on('pointerdown', () => {
@@ -63,6 +67,11 @@ export default class PixelButton extends Phaser.GameObjects.Container {
     g.fillStyle(s.dark, 1).fillRect(x + 2, y + h - 5, w - 4, 3).fillRect(x + w - 5, y + 2, 3, h - 4);
     this.label.setColor(s.text);
     this.label.y = state === 'down' && this.enabled ? 2 : 0;
+  }
+
+  /** Pequeño crecimiento al pasar el cursor por encima. */
+  grow(scale) {
+    this.scene.tweens.add({ targets: this, scaleX: scale, scaleY: scale, duration: 90, ease: 'Sine.out' });
   }
 
   setLabel(text) {

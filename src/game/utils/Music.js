@@ -13,6 +13,8 @@ const TICK_MS = 400;
 
 // Las frecuencias graves (< 100 Hz) casi no se oyen en altavoces pequeños: todas quedan por encima.
 export const MOODS = {
+  menu: { gap: 3, notes: [329.6, 392, 440, 523.3, 587.3], type: 'triangle', gain: 0.12, padFreq: 164.8, padType: 'sine', padEvery: 8, padGain: 0.09 },
+  boss: { gap: 1.1, notes: [220, 233.1, 261.6, 311.1, 329.6], type: 'sawtooth', gain: 0.1, padFreq: 110, padType: 'sawtooth', padEvery: 4, padGain: 0.09, lowpass: 900 },
   overworld: { gap: 2.4, notes: [261.6, 293.7, 329.6, 392, 440, 523.3], type: 'triangle', gain: 0.13, padFreq: 130.8, padType: 'sine', padEvery: 9, padGain: 0.1 },
   nether: { gap: 3.4, notes: [110, 116.5, 130.8, 146.8, 164.8], type: 'sawtooth', gain: 0.1, padFreq: 110, padType: 'sawtooth', padEvery: 6, padGain: 0.09, lowpass: 700 },
   end: { gap: 2.8, notes: [659, 784, 880, 988, 1175], type: 'sine', gain: 0.11, padFreq: 196, padType: 'sine', padEvery: 8, padGain: 0.1 },
@@ -114,7 +116,7 @@ export const Music = {
   /** Programa las notas de los próximos segundos (se llama sola cada TICK_MS). */
   tick() {
     if (!ctx || !mood || ctx.state !== 'running') return;
-    const vol = Settings.get('music') ? Settings.get('volume') : 0;
+    const vol = Settings.get('volume') * Settings.get('musicVolume');
     master.gain.value = vol * MUSIC_LEVEL;
     if (!(vol > 0)) return;
 

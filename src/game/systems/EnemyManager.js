@@ -97,6 +97,14 @@ export default class EnemyManager {
     return n;
   }
 
+  /** Élites vivos (para respetar el tope de élites del SpawnDirector). */
+  countElite() {
+    const list = this.group.getChildren();
+    let n = 0;
+    for (let i = 0; i < list.length; i++) if (list[i].active && list[i].isElite) n++;
+    return n;
+  }
+
   get activeCount() {
     return this.group.countActive(true);
   }

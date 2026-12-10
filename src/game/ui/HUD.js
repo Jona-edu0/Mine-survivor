@@ -135,7 +135,7 @@ export default class HUD {
 
     const w = this.waves;
     const secLeft = Math.ceil(w.timeLeftMs / 1000);
-    const waveKey = `${w.state}|${w.number}|${w.remaining}|${secLeft}`;
+    const waveKey = `${w.state}|${w.number}|${w.remaining}|${secLeft}|${w.surgePhase ?? ''}`;
     if (waveKey !== c.wave) {
       c.wave = waveKey;
       this.drawWave(secLeft);
@@ -198,7 +198,16 @@ export default class HUD {
     let next = '';
     let barColor = 0xe86a20;
 
-    if (w.state === 'active') {
+    if (w.mode === 'continuous' && w.state === 'active') {
+      // Aparición continua: el reloj cuenta hasta la siguiente oleada y se muestra cuántos enemigos hay vivos
+      timer = formatTime(w.timeLeftMs);
+      info = w.surgePhase === 'active' ? '¡HORDA!' : w.surgePhase === 'warning' ? '¡HORDA INMINENTE!' : `Enemigos: ${w.remaining}`;
+      next = `Sig: ${w.nextNumber}`;
+      if (w.surgePhase !== 'none') {
+        timerColor = COLORS.red;
+        barColor = 0xff3322;
+      }
+    } else if (w.state === 'active') {
       timer = formatTime(w.timeLeftMs);
       if (secLeft <= 10) timerColor = COLORS.red;
       info = `Quedan ${w.remaining}`;

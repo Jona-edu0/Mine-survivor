@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { SCENES, GAME, DEPTH, FEEDBACK, XP } from '../config.js';
+import { SCENES, FEEDBACK, XP } from '../config.js';
 import Player from '../entities/Player.js';
 import PlayerStats from '../components/PlayerStats.js';
 import Progression from '../components/Progression.js';
@@ -13,6 +13,10 @@ import EnemyManager from '../systems/EnemyManager.js';
 import CombatSystem from '../systems/CombatSystem.js';
 import EnemySpawner, { findSpawnPosition } from '../systems/EnemySpawner.js';
 import WaveSystem from '../systems/WaveSystem.js';
+import SpawnDirector from '../systems/SpawnDirector.js';
+import { playerPower } from '../systems/PlayerPower.js';
+import { SPAWN_MODE } from '../data/spawning.js';
+import { currentQuality } from '../utils/Quality.js';
 import ProjectileSystem from '../systems/ProjectileSystem.js';
 import EffectsSystem from '../systems/EffectsSystem.js';
 import ExperienceSystem from '../systems/ExperienceSystem.js';
@@ -26,6 +30,7 @@ import TransitionSystem from '../systems/TransitionSystem.js';
 import RewardSystem from '../systems/RewardSystem.js';
 import HUD from '../ui/HUD.js';
 import TransitionOverlay from '../ui/TransitionOverlay.js';
+import TouchControls from '../ui/TouchControls.js';
 import { ENEMIES } from '../data/enemies.js';
 import { BOSSES, RELICS } from '../data/bosses.js';
 import { DIMENSIONS } from '../data/dimensions.js';
@@ -58,7 +63,8 @@ export default class GameScene extends Phaser.Scene {
     this.isGameOver = false;
     this.victory = false;
     this.inTransition = false; // transición entre dimensiones
-    this.stats = { timeMs: 0, kills: 0, enemies: 0 };
+    // Estadísticas de la partida (las muestran las pantallas finales)
+    this.stats = { timeMs: 0, kills: 0, enemies: 0, damageDealt: 0, damageTaken: 0, biggestHit: 0, healed: 0 };
     this.defeatedBosses = [];
     this.nextDustAt = 0;
     this.groanIn = Phaser.Math.Between(FEEDBACK.groanMinMs, FEEDBACK.groanMaxMs);
@@ -93,7 +99,6 @@ export default class GameScene extends Phaser.Scene {
     this.physics.world.setBounds(0, 0, this.world.bounds.width, this.world.bounds.height);
 
     this.player = step('jugador', () => new Player(this, start.x, start.y, this.playerStats));
-    this.createMobileControls();
     this.enemies = step('enemigos', () => new EnemyManager(this));
     this.effects = step('efectos', () => new EffectsSystem(this));
     this.combat = step('combate', () => new CombatSystem(this, {
@@ -128,12 +133,25 @@ export default class GameScene extends Phaser.Scene {
       hazards: this.world.hazards,
       bounds: this.world.bounds,
     }));
-    this.waves = step('oleadas', () => new WaveSystem({
-      bus: this.bus,
-      spawn: (typeId, mods) => this.spawner.requestSpawn(typeId, mods),
-      table: dim.spawnTable,
-      dimension: this.dimensions.index,
-    }));
+    // Aparición continua (por defecto). `?waves=classic` recupera las oleadas de siempre.
+    const classic = (new URLSearchParams(window.location.search).get('waves') ?? SPAWN_MODE) === 'classic';
+    this.waves = step('oleadas', () => (classic
+      ? new WaveSystem({
+        bus: this.bus,
+        spawn: (typeId, mods) => this.spawner.requestSpawn(typeId, mods),
+        table: dim.spawnTable,
+        dimension: this.dimensions.index,
+      })
+      : new SpawnDirector({
+        bus: this.bus,
+        spawn: (typeId, mods, hint) => this.spawner.requestSpawn(typeId, mods, hint),
+        table: dim.spawnTable,
+        dimension: this.dimensions.index,
+        getPower: () => this.currentPower(),
+        getAlive: () => this.enemies.activeCount,
+        getEliteAlive: () => this.enemies.countElite(),
+        entityScale: () => currentQuality().entities,
+      })));
     this.bosses = step('jefes', () => new BossSystem({
       bus: this.bus,
       spawn: (id) => this.spawnBoss(id),
@@ -195,14 +213,53 @@ export default class GameScene extends Phaser.Scene {
     cam.fadeIn(300, 0, 0, 0);
 
     this.bus.on('enemy-killed', () => { this.stats.kills += 1; });
+    this.bus.on('damage-dealt', (amount) => {
+      this.stats.damageDealt += amount;
+      if (amount > this.stats.biggestHit) this.stats.biggestHit = amount;
+    });
+    this.bus.on('player-damaged', (player, dealt) => { this.stats.damageTaken += dealt || 0; });
+    this.bus.on('weapon-fired', () => this.player.attackPulse());
+    this.player.onHealed = (amount) => {
+      this.stats.healed += amount;
+      this.effects.heal(this.player.x, this.player.y - 20, amount);
+    };
+    // Indicador de dirección del jugador y, en pantallas táctiles, palanca virtual
+    this.dirArrow = this.add.image(0, 0, 'dir_arrow').setScale(2);
+    const forceTouch = new URLSearchParams(window.location.search).has('touch');
+    this.touch = null;
+    const syncTouchControls = () => {
+      const enabled = Settings.get('touchControls') && (TouchControls.isSupported(this) || forceTouch);
+      if (enabled && !this.touch) this.touch = new TouchControls(this, this.player.touchInput);
+      else if (!enabled && this.touch) {
+        this.touch.destroy();
+        this.touch = null;
+        this.player.touchInput.x = 0;
+        this.player.touchInput.y = 0;
+      }
+    };
+    syncTouchControls();
     this.bus.on('player-damaged', () => {
       if (Settings.get('screenShake')) cam.shake(120, 0.004);
     });
     this.bus.on('player-died', this.handlePlayerDeath, this);
     this.bus.on('wave-start', (w) => {
       const names = w.newTypes.map((id) => ENEMIES[id].name).join(' y ');
-      this.hud.showWaveBanner(`¡OLEADA ${w.number}!`, names ? `¡Nuevo enemigo: ${names}!` : `${w.total} enemigos`, '#ffaa00');
+      const sub = names ? `¡Nuevo enemigo: ${names}!` : w.continuous ? 'Los enemigos se fortalecen' : `${w.total} enemigos`;
+      this.hud.showWaveBanner(`¡OLEADA ${w.number}!`, sub, '#ffaa00');
       this.effects.waveStart();
+    });
+    // Hordas (momentos de mayor intensidad del modo continuo)
+    this.bus.on('surge-warning', () => {
+      this.hud.showWaveBanner('¡SE ACERCA UNA HORDA!', 'Prepárate', '#ff6644');
+      Sfx.play('hover');
+    });
+    this.bus.on('surge-start', () => {
+      this.hud.showWaveBanner('¡HORDA!', 'Resiste hasta que termine', '#ff3322');
+      this.effects.waveStart();
+    });
+    this.bus.on('surge-end', () => {
+      this.hud.showWaveBanner('¡HORDA SUPERADA!', 'Recupera el aliento', '#55ff55');
+      this.effects.waveEnd();
     });
     this.bus.on('wave-complete', (w) => {
       this.hud.showWaveBanner(`¡OLEADA ${w.number} SUPERADA!`, w.reason === 'timeout' ? 'Se acabó el tiempo' : 'Todos derrotados', '#55ff55');
@@ -225,6 +282,9 @@ export default class GameScene extends Phaser.Scene {
     // Al reanudar: se descartan teclas "pegadas", se celebra la subida de nivel/recompensa y, si toca, se viaja
     const onResume = () => {
       this.input.keyboard.resetKeys();
+      syncTouchControls();
+      this.touch?.reset();
+      this.ambience.refresh(); // por si cambió la calidad o las partículas en Opciones
       const c = this.celebrate;
       if (c) {
         this.celebrate = null;
@@ -250,11 +310,27 @@ export default class GameScene extends Phaser.Scene {
     const onFocusLost = () => this.pauseGame();
     this.game.events.on('blur', onFocusLost);
     this.game.events.on('hidden', onFocusLost);
+    this.orientationPaused = false;
+    const onOrientationChange = () => {
+      const isPortraitTouch = window.matchMedia('(orientation: portrait) and (pointer: coarse) and (max-width: 900px)').matches;
+      if (isPortraitTouch && !this.scene.isPaused()) {
+        this.orientationPaused = true;
+        this.touch?.reset();
+        this.scene.pause();
+      } else if (!isPortraitTouch && this.orientationPaused) {
+        this.orientationPaused = false;
+        this.scene.resume();
+      }
+    };
+    window.addEventListener('orientationchange', onOrientationChange);
+    window.addEventListener('resize', onOrientationChange);
+    onOrientationChange();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.game.events.off('blur', onFocusLost);
       this.game.events.off('hidden', onFocusLost);
+      window.removeEventListener('orientationchange', onOrientationChange);
+      window.removeEventListener('resize', onOrientationChange);
       this.events.off(Phaser.Scenes.Events.RESUME, onResume);
-      this.destroyMobileControls();
       this.bus.removeAllListeners();
       this.weapons.destroy();
       Music.stop(); // un solo temporizador de música: nunca se acumulan
@@ -284,6 +360,7 @@ export default class GameScene extends Phaser.Scene {
     this.stats.timeMs += delta; // tiempo total de supervivencia (no se reinicia al cambiar de dimensión)
     this.dimensions.update(delta);
     this.player.update(time, delta);
+    this.updateDirectionArrow();
     this.enemies.update(time, this.player, delta);
     this.weapons.update(delta);
     this.playerProjectiles.update(delta);
@@ -300,88 +377,29 @@ export default class GameScene extends Phaser.Scene {
     this.hud.update(this.stats, delta);
   }
 
-  createMobileControls() {
-    const isTouchDevice = this.sys.game.device.input.touch
-      || navigator.maxTouchPoints > 0
-      || window.matchMedia('(pointer: coarse)').matches;
-    const isDesktop = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-    if (isDesktop ? Settings.get('hideJoystickOnDesktop') : !isTouchDevice) return;
-
-    this.mobileMove = { x: 0, y: 0 };
-    this.mobileJoystick = {
-      x: 112,
-      y: GAME.HEIGHT - 148,
-      radius: 62,
-      pointerId: null,
-    };
-    this.mobileJoystickGfx = this.add.graphics().setScrollFactor(0).setDepth(DEPTH.HUD + 1);
-    this.mobileJoystickLabel = this.add.text(
-      this.mobileJoystick.x,
-      this.mobileJoystick.y - this.mobileJoystick.radius - 18,
-      'MOVER',
-      { fontFamily: 'monospace', fontSize: '10px', color: '#ffffff', stroke: '#000000', strokeThickness: 3 },
-    ).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH.HUD + 1);
-    this.drawMobileJoystick(0, 0, false);
-
-    this.input.on('pointerdown', this.onMobilePointerDown, this);
-    this.input.on('pointermove', this.onMobilePointerMove, this);
-    this.input.on('pointerup', this.onMobilePointerUp, this);
-    this.input.on('pointerupoutside', this.onMobilePointerUp, this);
+  /** Poder actual del jugador (para adaptar la dificultad de los enemigos). */
+  currentPower() {
+    const s = this.playerStats;
+    return playerPower({
+      level: this.progression.level,
+      damageMult: s.damageMult,
+      attackSpeedMult: s.attackSpeedMult,
+      maxHealthBonus: s.maxHealthBonus,
+      damageReduction: s.damageReduction,
+      weaponLevels: this.weapons.snapshot().map((w) => w.level),
+      passiveLevels: [...this.upgrades.levels.values()].reduce((a, b) => a + b, 0),
+    });
   }
 
-  drawMobileJoystick(dx, dy, active) {
-    const { x, y, radius } = this.mobileJoystick;
-    const g = this.mobileJoystickGfx;
-    g.clear();
-    g.fillStyle(0x000000, active ? 0.58 : 0.35).fillCircle(x, y, radius + 8);
-    g.fillStyle(0x3c3c3c, active ? 0.82 : 0.58).fillCircle(x, y, radius);
-    g.lineStyle(4, 0xffffff, active ? 0.8 : 0.48).strokeCircle(x, y, radius);
-    g.fillStyle(0xaaaaaa, active ? 0.92 : 0.72).fillCircle(x + dx, y + dy, 25);
-    g.fillStyle(0xffffff, 0.35).fillRect(x + dx - 15, y + dy - 19, 30, 4);
-  }
-
-  onMobilePointerDown(pointer) {
-    const stick = this.mobileJoystick;
-    if (stick.pointerId !== null || Math.hypot(pointer.x - stick.x, pointer.y - stick.y) > stick.radius + 22) return;
-    stick.pointerId = pointer.id;
-    this.updateMobileJoystick(pointer);
-  }
-
-  onMobilePointerMove(pointer) {
-    if (this.mobileJoystick.pointerId === pointer.id && pointer.isDown) this.updateMobileJoystick(pointer);
-  }
-
-  updateMobileJoystick(pointer) {
-    const stick = this.mobileJoystick;
-    const dx = pointer.x - stick.x;
-    const dy = pointer.y - stick.y;
-    const distance = Math.hypot(dx, dy);
-    const scale = distance > stick.radius ? stick.radius / distance : 1;
-    const offsetX = dx * scale;
-    const offsetY = dy * scale;
-    const magnitude = Math.min(Math.hypot(offsetX, offsetY) / stick.radius, 1);
-    const deadZone = 0.12;
-    const strength = magnitude < deadZone ? 0 : (magnitude - deadZone) / (1 - deadZone);
-
-    this.mobileMove.x = distance ? (offsetX / stick.radius) * strength : 0;
-    this.mobileMove.y = distance ? (offsetY / stick.radius) * strength : 0;
-    this.drawMobileJoystick(offsetX, offsetY, true);
-  }
-
-  onMobilePointerUp(pointer) {
-    if (this.mobileJoystick.pointerId !== pointer.id) return;
-    this.mobileJoystick.pointerId = null;
-    this.mobileMove.x = 0;
-    this.mobileMove.y = 0;
-    this.drawMobileJoystick(0, 0, false);
-  }
-
-  destroyMobileControls() {
-    if (!this.mobileJoystick) return;
-    this.input.off('pointerdown', this.onMobilePointerDown, this);
-    this.input.off('pointermove', this.onMobilePointerMove, this);
-    this.input.off('pointerup', this.onMobilePointerUp, this);
-    this.input.off('pointerupoutside', this.onMobilePointerUp, this);
+  /** Pequeña flecha que rodea al jugador y apunta hacia donde camina. */
+  updateDirectionArrow() {
+    const p = this.player;
+    const a = this.dirArrow;
+    const len = Math.hypot(p.facing.x, p.facing.y) || 1;
+    const fx = p.facing.x / len;
+    const fy = p.facing.y / len;
+    a.setPosition(p.body.center.x + fx * 30, p.body.center.y + fy * 30).setRotation(Math.atan2(fy, fx));
+    a.setDepth(p.depth + 1).setAlpha(p.isMoving ? 0.9 : 0.4);
   }
 
   /** Polvo al caminar y gruñidos ocasionales de la horda. */
@@ -434,6 +452,7 @@ export default class GameScene extends Phaser.Scene {
 
   onBossSpawned({ boss }) {
     this.effects.bossEntrance(boss.x, boss.y);
+    Music.start('boss'); // música propia del combate contra jefes
     Music.setIntensity(1);
   }
 
@@ -446,6 +465,7 @@ export default class GameScene extends Phaser.Scene {
     this.defeatedBosses.push(bossId);
     this.waves.suspended = true;
     Music.setIntensity(0);
+    Music.start(this.dimensions.config.music); // vuelve la música de la dimensión
     if (this.dimensions.isLast) {
       this.startVictory();
       return;
@@ -601,6 +621,12 @@ export default class GameScene extends Phaser.Scene {
       weapons: this.weapons.snapshot(),
       passives: this.upgrades.acquired().length,
       relics: this.upgrades.relics.map((id) => RELICS[id].name),
+      combat: {
+        damageDealt: Math.round(this.stats.damageDealt),
+        damageTaken: Math.round(this.stats.damageTaken),
+        biggestHit: Math.round(this.stats.biggestHit),
+        healed: Math.round(this.stats.healed),
+      },
     };
   }
 
@@ -665,6 +691,8 @@ export default class GameScene extends Phaser.Scene {
   handlePlayerDeath() {
     if (this.isGameOver) return;
     this.isGameOver = true;
+    this.dirArrow.setVisible(false);
+    this.touch?.reset();
     this.physics.pause();
     this.weapons.cancel(); // evita que las armas queden congeladas a mitad de ataque
     this.playerProjectiles.clear();

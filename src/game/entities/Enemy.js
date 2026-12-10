@@ -50,13 +50,20 @@ export default class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.contactDamage = this.stats.contactDamage * this.damageMult;
     this.xpValue = this.stats.xp * (mods.xpMult ?? 1);
     this.waveNumber = mods.waveNumber ?? 0;
+    // Variante (ver data/spawning.js): resistencia, aspecto y recompensa
+    this.resist = Math.min(0.6, Math.max(0, mods.resist ?? 0));
+    this.variant = mods.variant ?? null;
+    this.isElite = !!mods.elite;
+    this.variantTint = mods.tint ?? null;
+    this.emeraldMult = mods.emeraldMult ?? 1;
     this.speed =
       this.stats.speed * (mods.speedMult ?? 1) * (1 + (Math.random() * 2 - 1) * this.stats.speedJitter);
     this.knockUntil = 0;
     this.flashUntil = 0;
     this.burn.reset();
     this.clearTint();
-    this.setScale(1);
+    if (this.variantTint !== null) this.setTint(this.variantTint);
+    this.setScale(mods.scale ?? 1);
     this.setAlpha(1);
     this.body.setVelocity(0, 0);
     this.play({ key: this.stats.walkAnim, startFrame: Math.random() < 0.5 ? 0 : 1 });
@@ -81,6 +88,8 @@ export default class Enemy extends Phaser.Physics.Arcade.Sprite {
     else if (status) {
       if (status.fill) this.setTintFill(status.color);
       else this.setTint(status.color);
+    } else if (this.variantTint !== null) {
+      if (this.tintTopLeft !== this.variantTint) this.setTint(this.variantTint); // las variantes conservan su color
     } else if (this.isTinted) this.clearTint();
 
     if (time >= this.knockUntil) this.move(target, delta);
@@ -119,7 +128,7 @@ export default class Enemy extends Phaser.Physics.Arcade.Sprite {
 
   /** Devuelve true si el golpe lo mató. `flash` = false para el daño por fuego. */
   takeDamage(amount, knockX = 0, knockY = 0, flash = true) {
-    const killed = this.health.damage(amount);
+    const killed = this.health.damage(this.resist > 0 ? amount * (1 - this.resist) : amount);
     const now = this.scene.time.now;
     if (flash) this.flashUntil = now + 90;
     if (killed) {

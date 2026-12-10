@@ -204,6 +204,10 @@ const SOUNDS = {
     gap: 2,
     play: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f0, i) => tone({ type: 'square', f0, dur: 0.3, peak: 0.16, delay: i * 0.16 })),
   },
+  heal: {
+    gap: 0.25,
+    play: () => [523, 659, 784].forEach((f0, i) => tone({ type: 'sine', f0, dur: 0.16, peak: 0.12, delay: i * 0.07 })),
+  },
   gameOver: {
     gap: 1,
     play: () => [392, 311, 247, 185].forEach((f0, i) => tone({ type: 'triangle', f0, dur: 0.28, peak: 0.25, delay: i * 0.22 })),
@@ -228,7 +232,7 @@ export const Sfx = {
   play(name, options = {}) {
     const sound = SOUNDS[name];
     if (!ctx || !sound) return;
-    const volume = Settings.get('volume');
+    const volume = Settings.get('volume') * Settings.get('sfxVolume');
     if (!(volume > 0)) return;
 
     // Los navegadores bloquean el audio hasta que hay un gesto del usuario.
