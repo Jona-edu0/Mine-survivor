@@ -24,7 +24,7 @@ La fuente pixel (Press Start 2P) se descarga de Google Fonts; sin conexión el j
 
 ## Instalar y jugar sin conexión
 
-El sitio es una PWA: publícalo en HTTPS (o pruébalo en `localhost`) y usa **Instalar aplicación** en el menú de Chrome o Edge. En Android también se puede añadir a la pantalla de inicio. Después de la primera visita en línea, el juego y sus recursos del mismo sitio quedan en caché para jugar sin conexión. La app instalada solicita orientación horizontal y muestra un aviso cuando hay una actualización disponible.
+El sitio es una PWA: publícalo en HTTPS (o pruébalo en `localhost`) y usa **Instalar aplicación** en el menú de Chrome o Edge. En Android también se puede añadir a la pantalla de inicio. Después de la primera visita en línea, el juego y sus recursos del mismo sitio quedan en caché para jugar sin conexión. La app instalada solicita orientación horizontal y se actualiza automáticamente cuando hay una nueva versión.
 
 ## Controles
 

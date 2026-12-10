@@ -6,7 +6,7 @@ export default defineConfig({
   server: { port: 5173, open: true },
   plugins: [
     VitePWA({
-      registerType: 'prompt',
+      registerType: 'autoUpdate',
       manifest: {
         id: './',
         name: 'Minecraft Survivors',
