@@ -55,7 +55,7 @@ Menú principal → **Opciones**, o **Configuración** desde la pausa. Se guarda
 - **Audio:** volumen general, de música y de efectos.
 - **Gráficos:** calidad (Baja/Media/Alta, controla la cantidad de partículas), partículas ambientales, sacudida de pantalla, números de daño, contador de FPS y pantalla completa.
 - **Controles:** WASD + flechas, solo WASD o solo flechas. Botón **Restablecer** (conserva los récords).
-- **Móvil:** juega con el teléfono en horizontal; en vertical aparece un aviso para girarlo. El joystick táctil se puede ocultar desde **Opciones → Controles**; WASD y flechas siguen disponibles.
+- **Móvil:** juega con el teléfono en horizontal; en vertical aparece un aviso para girarlo. En pantallas táctiles se muestra el campo completo sin recortar los bordes. El joystick táctil se puede ocultar desde **Opciones → Controles**; WASD y flechas siguen disponibles.
 
 ## Sonido
 

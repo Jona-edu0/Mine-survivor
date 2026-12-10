@@ -4,6 +4,7 @@ import { GAME } from './config.js';
 /** Configuración de Phaser (separada de config.js para mantener éste libre de dependencias). */
 export function buildPhaserConfig(scenes, parent = 'game-container') {
   const debug = new URLSearchParams(window.location.search).has('debug'); // ?debug muestra hitboxes
+  const isTouchDevice = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
   return {
     type: Phaser.AUTO,
     parent,
@@ -15,7 +16,8 @@ export function buildPhaserConfig(scenes, parent = 'game-container') {
     antialias: false,
     disableContextMenu: true,
     scale: {
-      mode: Phaser.Scale.ENVELOP, // llena el viewport sin deformar la imagen
+      // FIT keeps the full playfield visible on touchscreens with wide landscape ratios.
+      mode: isTouchDevice ? Phaser.Scale.FIT : Phaser.Scale.ENVELOP,
       autoCenter: Phaser.Scale.CENTER_BOTH,
     },
     physics: {
