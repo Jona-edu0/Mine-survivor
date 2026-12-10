@@ -1,6 +1,7 @@
-import { GAME, DEPTH } from '../config.js';
+import { DEPTH } from '../config.js';
 import { Settings } from '../utils/Settings.js';
 import { currentQuality } from '../utils/Quality.js';
+import { getViewport, onViewportResize } from '../ui/viewport.js';
 
 /**
  * Ambiente visual de la dimensión: velo de color (iluminación), color de fondo y partículas
@@ -9,15 +10,21 @@ import { currentQuality } from '../utils/Quality.js';
 export default class AmbienceSystem {
   constructor(scene) {
     this.scene = scene;
+    this.viewport = getViewport(scene);
     // Velo de color a pantalla completa (se tiñe y se ajusta su transparencia)
     this.overlay = scene.add
-      .image(GAME.WIDTH / 2, GAME.HEIGHT / 2, 'px_white')
-      .setScale(GAME.WIDTH / 4, GAME.HEIGHT / 4)
+      .image(this.viewport.width / 2, this.viewport.height / 2, 'px_white')
+      .setScale(this.viewport.width / 4, this.viewport.height / 4)
       .setScrollFactor(0)
       .setDepth(DEPTH.HUD - 2)
       .setAlpha(0);
     this.emitter = null;
     this.current = null;
+    onViewportResize(scene, (width, height) => {
+      this.viewport = { width, height };
+      this.overlay.setPosition(width / 2, height / 2).setScale(width / 4, height / 4);
+      this.refresh();
+    });
   }
 
   /** Vuelve a aplicar el ambiente (tras cambiar la calidad o las partículas en Opciones). */
@@ -40,8 +47,8 @@ export default class AmbienceSystem {
     const fromBottom = p.speedY[1] < 0;
     this.emitter = scene.add
       .particles(0, 0, p.texture, {
-        x: { min: 0, max: GAME.WIDTH },
-        y: fromBottom ? GAME.HEIGHT + 10 : { min: 0, max: GAME.HEIGHT },
+        x: { min: 0, max: this.viewport.width },
+        y: fromBottom ? this.viewport.height + 10 : { min: 0, max: this.viewport.height },
         lifespan: { min: 3000, max: 6000 },
         speedY: { min: p.speedY[0], max: p.speedY[1] },
         speedX: { min: -15, max: 15 },

@@ -40,7 +40,7 @@ La versión vive en `package.json` y en `GAME.VERSION` (`src/game/config.js`);
 - README completo para el concurso.
 
 ## [v0.5.2] - Pantalla de Créditos
-- Nueva escena de Créditos (`CreditsScene`) con el título CECITE BROTHERS, desarrolladores, docente organizador e institución, en estilo pixel art de Minecraft y con animación de aparición.
+- Nueva escena de Créditos (`CreditsScene`) con el título CECyTE BROTHERS, desarrolladores, docente organizador e institución, en estilo pixel art de Minecraft y con animación de aparición.
 - Botón "Créditos" en el menú principal y botón "Volver al menú" (también con ESC, ENTER o Retroceso).
 - Contenido editable en `data/credits.js`; el diseño se calcula en `ui/creditsLayout.js` (probado para que todo quepa en 960×540 y se adapte a cualquier pantalla con el escalado existente).
 - No cambia ninguna mecánica, arma ni sistema.

@@ -1,13 +1,13 @@
-import { GAME, DEPTH, COLORS } from '../config.js';
+import { DEPTH, COLORS } from '../config.js';
 import { BOSSES } from '../data/bosses.js';
 import { createText, drawPanel } from './UIKit.js';
 import PixelButton from './PixelButton.js';
 import WeaponInventory from './WeaponInventory.js';
 import { formatTime } from '../utils/format.js';
 import { Settings } from '../utils/Settings.js';
+import { getViewport, onViewportResize } from './viewport.js';
 
 const BAR = { x: 50, y: 46, w: 200, h: 18 };
-const XP_BAR = { x: 386, y: GAME.HEIGHT - 32, w: 554, h: 14 };
 const SLOT = { x: 14, y: 88, size: 30, gap: 4 };
 
 /**
@@ -24,16 +24,14 @@ export default class HUD {
     this.waves = waves;
     this.bosses = bosses;
     this.dimensions = dimensions;
+    this.viewport = getViewport(scene);
+    this.xpRect = { x: 386, y: this.viewport.height - 32, w: this.viewport.width - 406, h: 14 };
     this.cache = { hp: -1, max: -1, seconds: -1, kills: -1, weaponsVersion: -1, xp: -1, required: -1, level: -1, wave: '', dim: '', timer: '', boss: '' };
-    const W = GAME.WIDTH;
-    const H = GAME.HEIGHT;
+    const { width: W, height: H } = this.viewport;
 
     // Paneles de fondo
-    const panels = scene.add.graphics();
-    drawPanel(panels, 12, 12, 250, 66); // personaje + vida
-    drawPanel(panels, W / 2 - 90, 12, 180, 66); // tiempo + bajas
-    drawPanel(panels, 618, 12, 262, 66); // oleada
-    drawPanel(panels, 12, H - 72, 300, 60); // armas
+    this.panels = scene.add.graphics();
+    this.drawPanels();
 
     this.nameText = createText(scene, 26, 30, this.player.displayName.toUpperCase(), 12).setOrigin(0, 0.5);
     this.heartIcon = scene.add.image(34, 55, 'heart_icon');
@@ -50,7 +48,7 @@ export default class HUD {
     // Experiencia (abajo, al estilo de la barra de Minecraft)
     this.xpBar = scene.add.graphics();
     this.levelText = createText(scene, 346, H - 25, 'Nv.1', 12, '#80ff20');
-    this.xpText = createText(scene, XP_BAR.x + XP_BAR.w / 2, XP_BAR.y + XP_BAR.h / 2 + 1, '', 8);
+    this.xpText = createText(scene, this.xpRect.x + this.xpRect.w / 2, this.xpRect.y + this.xpRect.h / 2 + 1, '', 8);
 
     // Mejoras adquiridas (iconos bajo el panel del personaje)
     this.slotGfx = scene.add.graphics();
@@ -60,13 +58,14 @@ export default class HUD {
     }));
 
     // Oleada: número, temporizador, enemigos restantes y próxima oleada
-    this.waveTitle = createText(scene, 630, 30, 'OLEADA 1', 12, COLORS.yellow).setOrigin(0, 0.5);
-    this.waveTimer = createText(scene, 868, 30, '', 12, COLORS.text).setOrigin(1, 0.5);
-    this.waveInfo = createText(scene, 630, 50, '', 9, COLORS.text).setOrigin(0, 0.5);
-    this.waveNext = createText(scene, 868, 50, '', 9, COLORS.gray).setOrigin(1, 0.5);
+    this.wavePanel = { x: W - 342, y: 12, w: 262, h: 66 };
+    this.waveTitle = createText(scene, this.wavePanel.x + 12, 30, 'OLEADA 1', 12, COLORS.yellow).setOrigin(0, 0.5);
+    this.waveTimer = createText(scene, this.wavePanel.x + 250, 30, '', 12, COLORS.text).setOrigin(1, 0.5);
+    this.waveInfo = createText(scene, this.wavePanel.x + 12, 50, '', 9, COLORS.text).setOrigin(0, 0.5);
+    this.waveNext = createText(scene, this.wavePanel.x + 250, 50, '', 9, COLORS.gray).setOrigin(1, 0.5);
     this.waveBar = scene.add.graphics();
-    this.waveBanner = createText(scene, W / 2, 178, '', 26, COLORS.gold, { stroke: '#2a1400', strokeThickness: 5 }).setAlpha(0);
-    this.waveSub = createText(scene, W / 2, 212, '', 11, COLORS.text).setAlpha(0);
+    this.waveBanner = createText(scene, W / 2, H / 2 - 92, '', 26, COLORS.gold, { stroke: '#2a1400', strokeThickness: 5 }).setAlpha(0);
+    this.waveSub = createText(scene, W / 2, H / 2 - 58, '', 11, COLORS.text).setAlpha(0);
 
     // Dimensión y cuenta atrás del jefe (bajo el tiempo); se sustituye por la barra del jefe durante el combate
     this.dimGfx = scene.add.graphics();
@@ -76,11 +75,11 @@ export default class HUD {
 
     // Barra de vida del jefe: nombre, fase y vida con marcas en cada cambio de fase
     this.bossGfx = scene.add.graphics().setVisible(false);
-    this.bossName = createText(scene, 258, 100, '', 11, COLORS.gold).setOrigin(0, 0.5).setVisible(false);
-    this.bossPhase = createText(scene, 702, 100, '', 9, COLORS.text).setOrigin(1, 0.5).setVisible(false);
+    this.bossName = createText(scene, W / 2 - 222, 100, '', 11, COLORS.gold).setOrigin(0, 0.5).setVisible(false);
+    this.bossPhase = createText(scene, W / 2 + 222, 100, '', 9, COLORS.text).setOrigin(1, 0.5).setVisible(false);
     this.bossShown = false;
 
-    this.levelBanner = createText(scene, W / 2, 130, '', 22, '#80ff20', { stroke: '#0a2a00', strokeThickness: 4 }).setAlpha(0);
+    this.levelBanner = createText(scene, W / 2, H / 2 - 140, '', 22, '#80ff20', { stroke: '#0a2a00', strokeThickness: 4 }).setAlpha(0);
 
     // Contador de FPS / zombies activos (Opciones > Mostrar FPS, o ?debug en la URL)
     this.showFps = Settings.get('showFps') || new URLSearchParams(window.location.search).has('debug');
@@ -89,7 +88,7 @@ export default class HUD {
 
     this.pauseButton = new PixelButton(scene, W - 38, 38, 'II', onPause, { width: 46, height: 46, fontSize: 14 });
 
-    const fixed = [panels, this.nameText, this.heartIcon, this.bar, this.hpText, this.timeText, this.skullIcon,
+    const fixed = [this.panels, this.nameText, this.heartIcon, this.bar, this.hpText, this.timeText, this.skullIcon,
       this.killsText, ...this.inventory.objects, this.xpBar, this.levelText, this.xpText,
       this.slotGfx, this.levelBanner, this.pauseButton, this.waveTitle, this.waveTimer, this.waveInfo,
       this.waveNext, this.waveBar, this.waveBanner, this.waveSub,
@@ -97,6 +96,53 @@ export default class HUD {
     this.slots.forEach((s) => fixed.push(s.icon, s.label));
     if (this.fpsText) fixed.push(this.fpsText);
     fixed.forEach((o) => o.setScrollFactor(0).setDepth(DEPTH.HUD));
+    onViewportResize(scene, (width, height) => this.resize(width, height));
+  }
+
+  drawPanels() {
+    const { width, height } = this.viewport;
+    this.panels.clear();
+    drawPanel(this.panels, 12, 12, 250, 66);
+    drawPanel(this.panels, width / 2 - 90, 12, 180, 66);
+    drawPanel(this.panels, width - 342, 12, 262, 66);
+    drawPanel(this.panels, 12, height - 72, 300, 60);
+  }
+
+  resize(width, height) {
+    this.viewport = { width, height };
+    const xpWidth = width - 406;
+    this.xpRect = { x: 386, y: height - 32, w: xpWidth, h: 14 };
+    this.drawPanels();
+    this.timeText.setPosition(width / 2, 36);
+    this.skullIcon.setPosition(width / 2 - 30, 62);
+    this.killsText.setPosition(width / 2 - 14, 63);
+    this.inventory.x = 18;
+    this.inventory.y = height - 66;
+    this.inventory.title.setPosition(this.inventory.x + this.inventory.slots * 50 + 6, this.inventory.y + 10);
+    this.inventory.count.setPosition(this.inventory.x + this.inventory.slots * 50 + 6, this.inventory.y + 30);
+    this.inventory.refresh(this.weapons.snapshot());
+    this.levelText.setPosition(346, height - 25);
+    this.xpText.setPosition(this.xpRect.x + this.xpRect.w / 2, this.xpRect.y + this.xpRect.h / 2 + 1);
+    this.wavePanel.x = width - 342;
+    this.waveTitle.setPosition(this.wavePanel.x + 12, 30);
+    this.waveTimer.setPosition(this.wavePanel.x + 250, 30);
+    this.waveInfo.setPosition(this.wavePanel.x + 12, 50);
+    this.waveNext.setPosition(this.wavePanel.x + 250, 50);
+    this.waveBanner.setPosition(width / 2, height / 2 - 92);
+    this.waveSub.setPosition(width / 2, height / 2 - 58);
+    this.dimGfx.clear();
+    drawPanel(this.dimGfx, width / 2 - 90, 82, 180, 38);
+    this.dimText.setPosition(width / 2, 95);
+    this.bossTimerText.setPosition(width / 2, 110);
+    this.bossName.setPosition(width / 2 - 222, 100);
+    this.bossPhase.setPosition(width / 2 + 222, 100);
+    this.levelBanner.setPosition(width / 2, height / 2 - 140);
+    this.pauseButton.setPosition(width - 38, 38);
+    this.fpsText?.setPosition(width - 14, 80);
+    this.drawXp();
+    const secLeft = Math.ceil(this.waves.timeLeftMs / 1000);
+    this.drawWave(secLeft);
+    this.updateBoss();
   }
 
   update(stats, delta = 0) {
@@ -176,7 +222,7 @@ export default class HUD {
 
   drawXp() {
     const g = this.xpBar;
-    const { x, y, w, h } = XP_BAR;
+    const { x, y, w, h } = this.xpRect ?? { x: 386, y: this.viewport.height - 32, w: this.viewport.width - 406, h: 14 };
     g.clear();
     g.fillStyle(0x000000, 1).fillRect(x - 2, y - 2, w + 4, h + 4);
     g.fillStyle(0x2b2b2b, 1).fillRect(x, y, w, h);
@@ -228,17 +274,19 @@ export default class HUD {
 
     const g = this.waveBar;
     g.clear();
-    g.fillStyle(0x000000, 1).fillRect(629, 62, 240, 8);
-    g.fillStyle(0x3a2a1a, 1).fillRect(630, 63, 238, 6);
-    const fill = Math.round(238 * w.progress);
-    if (fill > 0) g.fillStyle(barColor, 1).fillRect(630, 63, fill, 6);
+    const x = this.wavePanel.x + 12;
+    const barWidth = this.wavePanel.w - 24;
+    g.fillStyle(0x000000, 1).fillRect(x - 1, 62, barWidth + 2, 8);
+    g.fillStyle(0x3a2a1a, 1).fillRect(x, 63, barWidth, 6);
+    const fill = Math.round(barWidth * w.progress);
+    if (fill > 0) g.fillStyle(barColor, 1).fillRect(x, 63, fill, 6);
   }
 
   /** Mensaje grande al empezar / superar una oleada. */
   showWaveBanner(title, subtitle, color = COLORS.gold) {
     const t = this.scene.tweens;
     t.killTweensOf([this.waveBanner, this.waveSub]);
-    this.waveBanner.setText(title).setColor(color).setAlpha(1).setScale(0.5).setY(178);
+    this.waveBanner.setText(title).setColor(color).setAlpha(1).setScale(0.5).setY(this.viewport.height / 2 - 92);
     this.waveSub.setText(subtitle).setAlpha(1);
     t.add({ targets: this.waveBanner, scale: 1, duration: 260, ease: 'Back.easeOut' });
     t.add({ targets: [this.waveBanner, this.waveSub], alpha: 0, delay: 1700, duration: 600 });
@@ -287,9 +335,9 @@ export default class HUD {
 
   drawBoss(def, ratio, phase) {
     const g = this.bossGfx;
-    const bar = { x: 258, y: 110, w: 444, h: 12 };
+    const bar = { x: this.viewport.width / 2 - 222, y: 110, w: 444, h: 12 };
     g.clear();
-    drawPanel(g, 240, 84, 480, 44);
+    drawPanel(g, this.viewport.width / 2 - 240, 84, 480, 44);
     g.fillStyle(0x000000, 1).fillRect(bar.x - 2, bar.y - 2, bar.w + 4, bar.h + 4);
     g.fillStyle(0x2a0a0a, 1).fillRect(bar.x, bar.y, bar.w, bar.h);
     const fill = Math.round(bar.w * ratio);
@@ -333,7 +381,7 @@ export default class HUD {
   showLevelUp(level) {
     const t = this.scene.tweens;
     t.killTweensOf(this.levelBanner);
-    this.levelBanner.setText(`¡NIVEL ${level}!`).setAlpha(1).setScale(0.6).setY(130);
+    this.levelBanner.setText(`¡NIVEL ${level}!`).setAlpha(1).setScale(0.6).setY(this.viewport.height / 2 - 140);
     t.add({ targets: this.levelBanner, scale: 1, duration: 220, ease: 'Back.easeOut' });
     t.add({ targets: this.levelBanner, alpha: 0, y: 104, delay: 900, duration: 500 });
     t.add({ targets: this.levelText, scale: { from: 1.7, to: 1 }, duration: 350, ease: 'Back.easeOut' });

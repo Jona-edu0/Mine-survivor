@@ -212,7 +212,7 @@ test('README: toda ruta, comando y escena que menciona existe de verdad', () => 
   // Solo hay iconos locales de la PWA; no hay imágenes ni audio externos.
   const assets = walk('public').filter((f) => /\.(png|jpe?g|gif|webp|mp3|ogg|wav)$/i.test(f));
   assert.deepEqual(assets.sort(), ['public/icons/icon-192.png', 'public/icons/icon-512.png']);
-  for (const name of ['Brandon Ulises Meléndrez Angulo', 'Jonathan Eduardo López Leal', 'Jacobo Gaxiola Montoya', 'CECITE BROTHERS']) assert.ok(readme.includes(name), `créditos: ${name}`);
+  for (const name of ['Brandon Ulises Meléndrez Angulo', 'Jonathan Eduardo López Leal', 'Jacobo Gaxiola Montoya', 'CECyTE BROTHERS']) assert.ok(readme.includes(name), `créditos: ${name}`);
 });
 
 done();

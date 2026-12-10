@@ -6,8 +6,7 @@ import { changeScene } from '../utils/SceneTransitions.js';
 import { buildBackdrop } from '../ui/Backdrop.js';
 import { CREDITS } from '../data/credits.js';
 import { CREDITS_PANEL, layoutCredits } from '../ui/creditsLayout.js';
-
-const W = GAME.WIDTH;
+import { getViewport, onViewportResize } from '../ui/viewport.js';
 
 /**
  * Pantalla de Créditos. Reutiliza el estilo del menú (suelo, cielo, nubes, brasas, panel y botón
@@ -20,41 +19,35 @@ export default class CreditsScene extends Phaser.Scene {
 
   create() {
     this.transitioning = false;
+    this.viewport = getViewport(this);
     this.cameras.main.fadeIn(300, 0, 0, 0);
 
     this.backdrop = buildBackdrop(this, { cloudCount: 5, cloudMaxY: 100, emberFrequency: 110 });
-    const appear = []; // elementos que entran en orden: { obj, dy }
 
     // Título destacado
-    const label = createText(this, W / 2, 24, CREDITS.label, 12, COLORS.yellow).setDepth(50);
-    const title = createText(this, W / 2, 66, CREDITS.title, 40, '#ff7a2f', { stroke: '#3a1500', strokeThickness: 8 }).setDepth(50);
-    const steve = this.add.sprite(100, 66, 'player_idle').setScale(2).setDepth(50);
-    steve.play('player-walk');
-    const zombie = this.add.sprite(W - 100, 66, 'zombie_0').setScale(2).setFlipX(true).setDepth(50);
-    zombie.play('zombie-walk');
+    this.label = createText(this, this.viewport.width / 2, 24, CREDITS.label, 12, COLORS.yellow).setDepth(50);
+    this.title = createText(this, this.viewport.width / 2, 66, CREDITS.title, 40, '#ff7a2f', { stroke: '#3a1500', strokeThickness: 8 }).setDepth(50);
+    this.steve = this.add.sprite(100, 66, 'player_idle').setScale(2).setDepth(50);
+    this.steve.play('player-walk');
+    this.zombie = this.add.sprite(this.viewport.width - 100, 66, 'zombie_0').setScale(2).setFlipX(true).setDepth(50);
+    this.zombie.play('zombie-walk');
 
     // Panel con los créditos
-    const { x, y, w, h } = CREDITS_PANEL;
-    const panel = this.add.graphics().setDepth(20);
-    drawPanel(panel, x, y, w, h, { fill: 0x202020, alpha: 0.92 });
-
-    const layout = layoutCredits(CREDITS);
-    for (const it of layout.items) {
-      let obj;
-      if (it.kind === 'rule') obj = this.buildRule(it);
-      else obj = createText(this, it.x, it.y, it.text, it.size, it.color).setDepth(30);
-      appear.push({ obj, dy: 14 });
-    }
+    this.panel = this.add.graphics().setDepth(20);
+    this.creditObjects = [];
+    this.appear = [];
 
     // Botón para volver
-    this.backButton = new PixelButton(this, W / 2, 494, 'Volver al menú', () => this.goBack(), { width: 300, height: 44 });
+    this.backButton = new PixelButton(this, this.viewport.width / 2, 494, 'Volver al menú', () => this.goBack(), { width: 300, height: 44 });
     this.backButton.setDepth(40);
+    this.layoutViewport();
+    onViewportResize(this, (width, height) => this.layoutViewport(width, height));
 
     this.input.keyboard.on('keydown-ESC', () => this.goBack());
     this.input.keyboard.on('keydown-ENTER', () => this.goBack());
     this.input.keyboard.on('keydown-BACKSPACE', () => this.goBack());
 
-    this.playIntro({ label, title, panel, appear, steve, zombie });
+    this.playIntro({ label: this.label, title: this.title, panel: this.panel, appear: this.appear, steve: this.steve, zombie: this.zombie });
   }
 
   update(time, delta) {
@@ -63,6 +56,31 @@ export default class CreditsScene extends Phaser.Scene {
 
   goBack() {
     changeScene(this, SCENES.MENU);
+  }
+
+  layoutViewport(width = this.viewport.width, height = this.viewport.height) {
+    this.viewport = { width, height };
+    const offsetY = Math.max(0, (height - GAME.HEIGHT) / 2);
+    const panelWidth = Math.min(1100, width - 160);
+    this.panelRect = { x: (width - panelWidth) / 2, y: CREDITS_PANEL.y + offsetY, w: panelWidth, h: CREDITS_PANEL.h };
+    this.tweens.killTweensOf([this.label, this.title, this.steve, this.zombie, this.backButton, ...this.creditObjects]);
+    this.label.setPosition(width / 2, 24 + offsetY).setAlpha(1);
+    this.title.setPosition(width / 2, 66 + offsetY).setAlpha(1);
+    this.steve.setPosition(100, 66 + offsetY).setAlpha(1);
+    this.zombie.setPosition(width - 100, 66 + offsetY).setAlpha(1);
+    this.backButton.setPosition(width / 2, height - 46).setAlpha(1);
+    drawPanel(this.panel.clear(), this.panelRect.x, this.panelRect.y, this.panelRect.w, this.panelRect.h, { fill: 0x202020, alpha: 0.92 });
+    this.creditObjects.forEach((object) => object.destroy());
+    this.creditObjects = [];
+    this.appear = [];
+    const layout = layoutCredits(CREDITS, this.panelRect);
+    for (const item of layout.items) {
+      const object = item.kind === 'rule'
+        ? this.buildRule(item)
+        : createText(this, item.x, item.y, item.text, item.size, item.color).setDepth(30);
+      this.creditObjects.push(object);
+      this.appear.push({ obj: object, dy: 14 });
+    }
   }
 
   /* ----------------------------- Animación ----------------------------- */

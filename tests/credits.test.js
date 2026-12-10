@@ -9,7 +9,7 @@ const { test, done } = createRunner('créditos');
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
 test('Contenido: título, desarrolladores, docente e institución exactos', () => {
-  assert.equal(CREDITS.title, 'CECITE BROTHERS');
+  assert.equal(CREDITS.title, 'CECyTE BROTHERS');
   const by = Object.fromEntries(CREDITS.sections.map((s) => [s.heading, s.lines]));
   assert.deepEqual(by['Desarrolladores'], ['Brandon Ulises Meléndrez Angulo', 'Jonathan Eduardo López Leal']);
   assert.deepEqual(by['Docente organizador del concurso'], ['Jacobo Gaxiola Montoya']);

@@ -15,8 +15,8 @@ export function buildPhaserConfig(scenes, parent = 'game-container') {
     antialias: false,
     disableContextMenu: true,
     scale: {
-      // FIT preserves the whole playfield across viewport sizes without cropping.
-      mode: Phaser.Scale.FIT,
+      // EXPAND keeps the playfield's proportions while using the entire browser viewport.
+      mode: Phaser.Scale.EXPAND,
       autoCenter: Phaser.Scale.CENTER_BOTH,
     },
     physics: {

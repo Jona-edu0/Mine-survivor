@@ -1,9 +1,10 @@
-import { DEPTH, GAME, FEEDBACK } from '../config.js';
+import { DEPTH, FEEDBACK } from '../config.js';
 import { Settings } from '../utils/Settings.js';
 import { Sfx } from '../utils/Sfx.js';
 import { scaledCount, shouldEmitSingle } from '../utils/Quality.js';
 import FloatingTextPool from '../ui/FloatingTextPool.js';
 import FxPool from './FxPool.js';
+import { getViewport, onViewportResize } from '../ui/viewport.js';
 
 /**
  * Aplica la calidad gráfica a un emisor: `explode(n, x, y)` genera menos partículas en calidad
@@ -25,6 +26,7 @@ function withQuality(emitter) {
 export default class EffectsSystem {
   constructor(scene) {
     this.scene = scene;
+    this.viewport = getViewport(scene);
     this.hitEmitter = scene.add
       .particles(0, 0, 'px_white', {
         emitting: false,
@@ -79,10 +81,15 @@ export default class EffectsSystem {
 
     // Viñeta fija a la pantalla, justo debajo del HUD
     this.vignette = scene.add
-      .image(GAME.WIDTH / 2, GAME.HEIGHT / 2, 'vignette')
+      .image(this.viewport.width / 2, this.viewport.height / 2, 'vignette')
+      .setDisplaySize(this.viewport.width, this.viewport.height)
       .setScrollFactor(0)
       .setDepth(DEPTH.HUD - 1)
       .setAlpha(0);
+    onViewportResize(scene, (width, height) => {
+      this.viewport = { width, height };
+      this.vignette.setPosition(width / 2, height / 2).setDisplaySize(width, height);
+    });
     this.flash = 0; // 1 = destello recién producido, decae a 0
     this.clock = 0;
 

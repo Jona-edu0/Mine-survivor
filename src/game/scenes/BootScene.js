@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
-import { SCENES, GAME, FONT } from '../config.js';
+import { SCENES, FONT } from '../config.js';
 import { generateTextures, generateAnimations } from '../utils/TextureFactory.js';
 import { Sfx } from '../utils/Sfx.js';
 import { Music } from '../utils/Music.js';
+import { getViewport, onViewportResize } from '../ui/viewport.js';
 
 /**
  * Prepara los recursos. Hoy todo se genera por código; cuando existan PNGs/audio
@@ -14,9 +15,15 @@ export default class BootScene extends Phaser.Scene {
   }
 
   create() {
-    this.add
-      .text(GAME.WIDTH / 2, GAME.HEIGHT / 2, 'Cargando...', { fontFamily: FONT, fontSize: '16px', color: '#ffffff' })
+    const loading = this.add
+      .text(0, 0, 'Cargando...', { fontFamily: FONT, fontSize: '16px', color: '#ffffff' })
       .setOrigin(0.5);
+    const center = () => {
+      const { width, height } = getViewport(this);
+      loading.setPosition(width / 2, height / 2);
+    };
+    center();
+    onViewportResize(this, center);
 
     generateTextures(this);
     generateAnimations(this);

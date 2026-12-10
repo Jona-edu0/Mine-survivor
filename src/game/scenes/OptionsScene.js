@@ -7,10 +7,7 @@ import { OPTION_TABS, formatValue, nextValue } from '../ui/optionsConfig.js';
 import { Settings } from '../utils/Settings.js';
 import { Sfx } from '../utils/Sfx.js';
 import { changeScene } from '../utils/SceneTransitions.js';
-
-const W = GAME.WIDTH;
-const H = GAME.HEIGHT;
-const PANEL = { x: 130, y: 116, w: 700, h: 340 };
+import { getViewport, onViewportResize } from '../ui/viewport.js';
 
 /**
  * Opciones con pestañas (Audio / Gráficos / Controles). Se abre desde el menú principal
@@ -29,26 +26,31 @@ export default class OptionsScene extends Phaser.Scene {
 
   create() {
     this.transitioning = false;
+    this.viewport = getViewport(this);
     this.backdrop = null;
     if (this.origin === 'menu') {
       this.cameras.main.fadeIn(250, 0, 0, 0);
       this.backdrop = buildBackdrop(this, { cloudCount: 4, cloudMaxY: 90 });
     } else {
-      this.add.rectangle(0, 0, W, H, 0x000000, 0.85).setOrigin(0).setDepth(1);
+      this.overlay = this.add.rectangle(0, 0, this.viewport.width, this.viewport.height, 0x000000, 0.85).setOrigin(0).setDepth(1);
     }
 
-    createText(this, W / 2, 42, 'OPCIONES', 26, COLORS.yellow, { stroke: '#1a1a1a', strokeThickness: 6 }).setDepth(30);
-    const panel = this.add.graphics().setDepth(10);
-    drawPanel(panel, PANEL.x, PANEL.y, PANEL.w, PANEL.h, { fill: 0x202020, alpha: 0.95 });
+    this.title = createText(this, this.viewport.width / 2, 42, 'OPCIONES', 26, COLORS.yellow, { stroke: '#1a1a1a', strokeThickness: 6 }).setDepth(30);
+    this.panel = this.add.graphics().setDepth(10);
 
     this.tabButtons = OPTION_TABS.map((tab, i) =>
-      new PixelButton(this, W / 2 + (i - 1) * 220, 90, tab.label, () => this.selectTab(i), { width: 204, height: 36, fontSize: 11 }).setDepth(30));
+      new PixelButton(this, this.viewport.width / 2 + (i - 1) * 220, 90, tab.label, () => this.selectTab(i), { width: 204, height: 36, fontSize: 11 }).setDepth(30));
 
+    const panelWidth = Math.min(1100, Math.max(700, this.viewport.width - 260));
+    const offsetY = Math.max(0, (this.viewport.height - GAME.HEIGHT) / 2);
+    this.panelRect = { x: (this.viewport.width - panelWidth) / 2, y: 116 + offsetY, w: panelWidth, h: 340 };
     this.rowObjects = []; // por pestaña: { labels, buttons, info }
     OPTION_TABS.forEach((tab, ti) => this.rowObjects.push(this.buildTab(tab, ti)));
 
-    this.backButton = new PixelButton(this, W / 2 - 170, 498, 'Volver', () => this.close(), { width: 280, height: 44 }).setDepth(30);
-    this.resetButton = new PixelButton(this, W / 2 + 170, 498, 'Restablecer', () => this.resetAll(), { width: 280, height: 44, fontSize: 14 }).setDepth(30);
+    this.backButton = new PixelButton(this, this.viewport.width / 2 - 170, 498, 'Volver', () => this.close(), { width: 280, height: 44 }).setDepth(30);
+    this.resetButton = new PixelButton(this, this.viewport.width / 2 + 170, 498, 'Restablecer', () => this.resetAll(), { width: 280, height: 44, fontSize: 14 }).setDepth(30);
+    this.layoutViewport();
+    onViewportResize(this, (width, height) => this.layoutViewport(width, height));
 
     // El navegador confirma el cambio de pantalla completa de forma asíncrona
     const refresh = () => this.refresh();
@@ -73,12 +75,34 @@ export default class OptionsScene extends Phaser.Scene {
     const labels = [];
     const buttons = [];
     tab.rows.forEach((row, i) => {
-      const y = PANEL.y + 56 + i * 46;
-      labels.push(createText(this, PANEL.x + 30, y, row.label, 12).setOrigin(0, 0.5).setDepth(30));
-      buttons.push(new PixelButton(this, PANEL.x + PANEL.w - 140, y, '', () => this.activate(row), { width: 220, height: 38, fontSize: 12 }).setDepth(30));
+      const panel = this.panelRect;
+      const y = panel.y + 56 + i * 46;
+      labels.push(createText(this, panel.x + 30, y, row.label, 12).setOrigin(0, 0.5).setDepth(30));
+      buttons.push(new PixelButton(this, panel.x + panel.w - 140, y, '', () => this.activate(row), { width: 220, height: 38, fontSize: 12 }).setDepth(30));
     });
-    const info = (tab.info ?? []).map((line, i) => createText(this, PANEL.x + 30, PANEL.y + 150 + i * 28, line, 11, COLORS.gray).setOrigin(0, 0.5).setDepth(30));
+    const info = (tab.info ?? []).map((line, i) => createText(this, this.panelRect.x + 30, this.panelRect.y + 150 + i * 28, line, 11, COLORS.gray).setOrigin(0, 0.5).setDepth(30));
     return { tab, labels, buttons, info };
+  }
+
+  layoutViewport(width = this.viewport.width, height = this.viewport.height) {
+    this.viewport = { width, height };
+    const offsetY = Math.max(0, (height - GAME.HEIGHT) / 2);
+    const panelWidth = Math.min(1100, Math.max(700, width - 260));
+    this.panelRect = { x: (width - panelWidth) / 2, y: 116 + offsetY, w: panelWidth, h: 340 };
+    drawPanel(this.panel.clear(), this.panelRect.x, this.panelRect.y, this.panelRect.w, this.panelRect.h, { fill: 0x202020, alpha: 0.95 });
+    this.overlay?.setSize(width, height);
+    this.title.setPosition(width / 2, 42 + offsetY);
+    this.tabButtons.forEach((button, i) => button.setPosition(width / 2 + (i - 1) * 220, 90 + offsetY));
+    this.rowObjects.forEach(({ tab, labels, buttons, info }) => {
+      tab.rows.forEach((row, i) => {
+        const y = this.panelRect.y + 56 + i * 46;
+        labels[i].setPosition(this.panelRect.x + 30, y);
+        buttons[i].setPosition(this.panelRect.x + this.panelRect.w - 140, y);
+      });
+      info.forEach((text, i) => text.setPosition(this.panelRect.x + 30, this.panelRect.y + 150 + i * 28));
+    });
+    this.backButton.setPosition(width / 2 - 170, height - 42);
+    this.resetButton.setPosition(width / 2 + 170, height - 42);
   }
 
   /** Texto actual del botón de una fila. */

@@ -1,11 +1,10 @@
 import Phaser from 'phaser';
-import { SCENES, GAME, COLORS } from '../config.js';
+import { SCENES, COLORS } from '../config.js';
 import { createText } from '../ui/UIKit.js';
 import UpgradeCard, { CARD } from '../ui/UpgradeCard.js';
 import { Sfx } from '../utils/Sfx.js';
+import { getViewport, onViewportResize } from '../ui/viewport.js';
 
-const W = GAME.WIDTH;
-const H = GAME.HEIGHT;
 const GAP = 28;
 
 /**
@@ -26,24 +25,13 @@ export default class LevelUpScene extends Phaser.Scene {
 
   create() {
     const { level, choices, title: customTitle, subtitle } = this.payload;
+    this.viewport = getViewport(this);
     this.chosen = false;
     this.locked = true; // evita elegir sin querer al abrirse
     this.cards = [];
 
-    this.add.rectangle(0, 0, W, H, 0x000000, 0.62).setOrigin(0);
+    this.overlay = this.add.rectangle(0, 0, this.viewport.width, this.viewport.height, 0x000000, 0.62).setOrigin(0).setDepth(-2);
 
-    // Lluvia de destellos verdes
-    this.add.particles(0, 0, 'px_xp', {
-      x: { min: 0, max: W },
-      y: -10,
-      lifespan: { min: 2500, max: 4000 },
-      speedY: { min: 50, max: 130 },
-      speedX: { min: -20, max: 20 },
-      scale: { start: 1.8, end: 0.4 },
-      alpha: { start: 1, end: 0 },
-      frequency: 60,
-      blendMode: 'ADD',
-    });
     this.burst = this.add
       .particles(0, 0, 'px_xp', {
         emitting: false,
@@ -54,21 +42,25 @@ export default class LevelUpScene extends Phaser.Scene {
       })
       .setDepth(50);
 
-    const title = createText(this, W / 2, 100, customTitle ?? `¡NIVEL ${level}!`, customTitle ? 30 : 34, customTitle ? '#ffd24a' : '#80ff20', { stroke: '#0a2a00', strokeThickness: 6 });
-    title.setScale(0.2);
-    this.tweens.add({ targets: title, scale: 1, duration: 380, ease: 'Back.easeOut' });
-    createText(this, W / 2, 134, subtitle ?? 'Elige una mejora', 12, COLORS.text);
+    this.title = createText(this, this.viewport.width / 2, 100, customTitle ?? `¡NIVEL ${level}!`, customTitle ? 30 : 34, customTitle ? '#ffd24a' : '#80ff20', { stroke: '#0a2a00', strokeThickness: 6 });
+    this.title.setScale(0.2);
+    this.subtitle = createText(this, this.viewport.width / 2, 134, subtitle ?? 'Elige una mejora', 12, COLORS.text);
 
-    // Tarjetas centradas según cuántas haya
-    const n = choices.length;
-    const totalW = n * CARD.w + (n - 1) * GAP;
-    const startX = (W - totalW) / 2 + CARD.w / 2;
-    const y = 320;
+    this.cardViews = choices;
+    this.cards = [];
     choices.forEach((view, i) => {
-      const card = new UpgradeCard(this, startX + i * (CARD.w + GAP), y + 40, view, i, (index) => this.choose(index));
+      const card = new UpgradeCard(this, 0, 0, view, i, (index) => this.choose(index));
       card.setAlpha(0);
-      this.tweens.add({ targets: card, y, alpha: 1, duration: 260, delay: 120 + i * 90, ease: 'Back.easeOut' });
       this.cards.push(card);
+    });
+    this.layoutViewport();
+    onViewportResize(this, (width, height) => this.layoutViewport(width, height));
+    this.title.setScale(0.2);
+    this.tweens.add({ targets: this.title, scale: 1, duration: 380, ease: 'Back.easeOut' });
+    this.cards.forEach((card, i) => {
+      const y = card.y;
+      card.setY(y + 40).setAlpha(0);
+      this.tweens.add({ targets: card, y, alpha: 1, duration: 260, delay: 120 + i * 90, ease: 'Back.easeOut' });
     });
 
     ['ONE', 'TWO', 'THREE'].forEach((key, i) => {
@@ -79,6 +71,37 @@ export default class LevelUpScene extends Phaser.Scene {
     this.time.delayedCall(420, () => {
       this.locked = false;
     });
+  }
+
+  createRain() {
+    const { width, height } = this.viewport;
+    this.rain?.destroy();
+    this.rain = this.add.particles(0, 0, 'px_xp', {
+      x: { min: 0, max: width },
+      y: -10,
+      lifespan: { min: 2500, max: 4000 },
+      speedY: { min: 50, max: 130 },
+      speedX: { min: -20, max: 20 },
+      scale: { start: 1.8, end: 0.4 },
+      alpha: { start: 1, end: 0 },
+      frequency: 60,
+      blendMode: 'ADD',
+    }).setDepth(-1);
+  }
+
+  layoutViewport(width = this.viewport.width, height = this.viewport.height) {
+    this.viewport = { width, height };
+    const { cards } = this;
+    const totalW = cards.length * CARD.w + (cards.length - 1) * GAP;
+    const startX = (width - totalW) / 2 + CARD.w / 2;
+    const titleY = height / 2 - 170;
+    const cardY = height / 2 + 50;
+    this.overlay.setSize(width, height);
+    this.createRain();
+    this.title.setPosition(width / 2, titleY).setScale(1).setAlpha(1);
+    this.subtitle.setPosition(width / 2, titleY + 34);
+    this.tweens.killTweensOf([this.title, ...cards]);
+    cards.forEach((card, i) => card.setPosition(startX + i * (CARD.w + GAP), cardY).setAlpha(1).setScale(1));
   }
 
   choose(index) {

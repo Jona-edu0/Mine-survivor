@@ -1,8 +1,8 @@
-import { GAME, DEPTH } from '../config.js';
+import { DEPTH } from '../config.js';
 import { joystickVector } from '../utils/controls.js';
+import { getViewport, onViewportResize } from './viewport.js';
 
 const RADIUS = 60;
-const REST = { x: 120, y: GAME.HEIGHT - 180 };
 
 /**
  * Palanca virtual para pantallas táctiles: se arrastra con un dedo en la mitad izquierda de la
@@ -17,15 +17,18 @@ export default class TouchControls {
   constructor(scene, vector) {
     this.scene = scene;
     this.vector = vector;
+    this.viewport = getViewport(scene);
+    this.rest = { x: 120, y: this.viewport.height - 180 };
     this.pointer = null;
-    this.origin = { ...REST };
+    this.origin = { ...this.rest };
 
     scene.input.addPointer(1);
-    this.base = scene.add.circle(REST.x, REST.y, RADIUS, 0xffffff, 0.35).setStrokeStyle(3, 0xffffff, 0.55).setScrollFactor(0).setDepth(DEPTH.HUD - 1);
-    this.knob = scene.add.circle(REST.x, REST.y, 26, 0xffffff, 0.5).setScrollFactor(0).setDepth(DEPTH.HUD - 1);
+    this.base = scene.add.circle(this.rest.x, this.rest.y, RADIUS, 0xffffff, 0.35).setStrokeStyle(3, 0xffffff, 0.55).setScrollFactor(0).setDepth(DEPTH.HUD - 1);
+    this.knob = scene.add.circle(this.rest.x, this.rest.y, 26, 0xffffff, 0.5).setScrollFactor(0).setDepth(DEPTH.HUD - 1);
+    onViewportResize(scene, (width, height) => this.resize(width, height));
 
     this.onDown = (p) => {
-      if (this.pointer || p.x > GAME.WIDTH * 0.62 || p.y < 100) return;
+      if (this.pointer || p.x > this.viewport.width * 0.62 || p.y < 100) return;
       this.pointer = p;
       this.origin = { x: p.x, y: p.y };
       this.base.setPosition(p.x, p.y).setAlpha(1);
@@ -53,9 +56,15 @@ export default class TouchControls {
     this.pointer = null;
     this.vector.x = 0;
     this.vector.y = 0;
-    this.origin = { ...REST };
-    this.base.setPosition(REST.x, REST.y).setAlpha(0.35);
-    this.knob.setPosition(REST.x, REST.y);
+    this.origin = { ...this.rest };
+    this.base.setPosition(this.rest.x, this.rest.y).setAlpha(0.35);
+    this.knob.setPosition(this.rest.x, this.rest.y);
+  }
+
+  resize(width, height) {
+    this.viewport = { width, height };
+    this.rest = { x: 120, y: height - 180 };
+    this.reset();
   }
 
   destroy() {

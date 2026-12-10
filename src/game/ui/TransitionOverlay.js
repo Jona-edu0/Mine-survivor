@@ -1,5 +1,6 @@
-import { GAME, DEPTH } from '../config.js';
+import { DEPTH } from '../config.js';
 import { createText } from './UIKit.js';
+import { getViewport, onViewportResize } from './viewport.js';
 
 /**
  * Dibuja la transición entre dimensiones (lee TransitionSystem): velo de color que oscurece
@@ -7,8 +8,9 @@ import { createText } from './UIKit.js';
  */
 export default class TransitionOverlay {
   constructor(scene) {
-    const W = GAME.WIDTH;
-    const H = GAME.HEIGHT;
+    this.scene = scene;
+    this.viewport = getViewport(scene);
+    const { width: W, height: H } = this.viewport;
     const depth = DEPTH.HUD + 50;
     this.veil = scene.add.image(W / 2, H / 2, 'px_white').setScale(W / 4, H / 4).setScrollFactor(0).setDepth(depth).setAlpha(0).setVisible(false);
     this.rings = [0, 1, 2, 3].map(() =>
@@ -16,6 +18,14 @@ export default class TransitionOverlay {
     this.text = createText(scene, W / 2, H / 2 + 150, '', 24, '#ffffff', { stroke: '#000000', strokeThickness: 5 })
       .setScrollFactor(0).setDepth(depth + 2).setAlpha(0).setVisible(false);
     this.clock = 0;
+    onViewportResize(scene, (width, height) => this.resize(width, height));
+  }
+
+  resize(width, height) {
+    this.viewport = { width, height };
+    this.veil.setPosition(width / 2, height / 2).setScale(width / 4, height / 4);
+    this.rings.forEach((ring) => ring.setPosition(width / 2, height / 2));
+    this.text.setPosition(width / 2, height / 2 + 150);
   }
 
   /** Configura colores y mensaje (de data/dimensions.js → transition). */

@@ -8,8 +8,7 @@ import { HOWTO_PANEL, layoutPage } from '../ui/howToLayout.js';
 import { Settings } from '../utils/Settings.js';
 import { Sfx } from '../utils/Sfx.js';
 import { changeScene } from '../utils/SceneTransitions.js';
-
-const W = GAME.WIDTH;
+import { getViewport, onViewportResize } from '../ui/viewport.js';
 
 /**
  * "Cómo jugar" por páginas. Se abre desde el menú o, la primera vez que se pulsa Jugar,
@@ -27,23 +26,24 @@ export default class HowToScene extends Phaser.Scene {
 
   create() {
     this.transitioning = false;
+    this.viewport = getViewport(this);
     this.cameras.main.fadeIn(250, 0, 0, 0);
     if (this.first) Settings.set('tutorialSeen', true); // se ofrece una sola vez
 
     this.backdrop = buildBackdrop(this, { cloudCount: 4, cloudMaxY: 80 });
-    createText(this, W / 2, 46, 'CÓMO JUGAR', 26, COLORS.yellow, { stroke: '#1a1a1a', strokeThickness: 6 }).setDepth(30);
-    const { x, y, w, h } = HOWTO_PANEL;
-    drawPanel(this.add.graphics().setDepth(10), x, y, w, h, { fill: 0x202020, alpha: 0.95 });
+    this.title = createText(this, this.viewport.width / 2, 46, 'CÓMO JUGAR', 26, COLORS.yellow, { stroke: '#1a1a1a', strokeThickness: 6 }).setDepth(30);
+    this.panel = this.add.graphics().setDepth(10);
+    this.panelRect = { ...HOWTO_PANEL };
 
     this.pageObjects = [];
     this.dots = this.add.graphics().setDepth(30);
 
     this.prevButton = new PixelButton(this, 210, 486, 'Anterior', () => this.go(-1), { width: 240, height: 44 }).setDepth(30);
-    this.nextButton = new PixelButton(this, W - 210, 486, 'Siguiente', () => this.go(1), { width: 240, height: 44 }).setDepth(30);
+    this.nextButton = new PixelButton(this, this.viewport.width - 210, 486, 'Siguiente', () => this.go(1), { width: 240, height: 44 }).setDepth(30);
     if (this.first) {
-      new PixelButton(this, W / 2, 486, 'Saltar', () => this.finish(), { width: 200, height: 44 }).setDepth(30);
+      this.closeButton = new PixelButton(this, this.viewport.width / 2, 486, 'Saltar', () => this.finish(), { width: 200, height: 44 }).setDepth(30);
     } else {
-      new PixelButton(this, W / 2, 486, 'Cerrar', () => this.finish(), { width: 200, height: 44 }).setDepth(30);
+      this.closeButton = new PixelButton(this, this.viewport.width / 2, 486, 'Cerrar', () => this.finish(), { width: 200, height: 44 }).setDepth(30);
     }
 
     this.input.keyboard.on('keydown-LEFT', () => this.go(-1));
@@ -51,6 +51,8 @@ export default class HowToScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-ENTER', () => this.go(1));
     this.input.keyboard.on('keydown-ESC', () => this.finish());
 
+    this.layoutViewport();
+    onViewportResize(this, (width, height) => this.layoutViewport(width, height));
     this.showPage(0);
   }
 
@@ -75,7 +77,7 @@ export default class HowToScene extends Phaser.Scene {
     this.pageObjects.forEach((o) => o.destroy());
     this.pageObjects = [];
 
-    const layout = layoutPage(TUTORIAL_PAGES[index]);
+    const layout = layoutPage(TUTORIAL_PAGES[index], this.panelRect);
     for (const it of layout.items) {
       let obj;
       if (it.kind === 'bullet') {
@@ -91,14 +93,33 @@ export default class HowToScene extends Phaser.Scene {
     const total = TUTORIAL_PAGES.length;
     this.dots.clear();
     for (let i = 0; i < total; i++) {
-      const px = W / 2 + (i - (total - 1) / 2) * 22;
-      this.dots.fillStyle(0x000000, 1).fillRect(px - 7, 433, 14, 14);
-      this.dots.fillStyle(i === index ? 0xffff55 : 0x6f6f6f, 1).fillRect(px - 5, 435, 10, 10);
+      const px = this.viewport.width / 2 + (i - (total - 1) / 2) * 22;
+      const y = this.panelRect.y + this.panelRect.h + 13;
+      this.dots.fillStyle(0x000000, 1).fillRect(px - 7, y, 14, 14);
+      this.dots.fillStyle(i === index ? 0xffff55 : 0x6f6f6f, 1).fillRect(px - 5, y + 2, 10, 10);
     }
 
     this.prevButton.setEnabled(index > 0);
     const last = index === total - 1;
     this.nextButton.setLabel(last ? (this.first ? '¡A jugar!' : 'Listo') : 'Siguiente');
+  }
+
+  layoutViewport(width = this.viewport.width, height = this.viewport.height) {
+    this.viewport = { width, height };
+    const offsetY = Math.max(0, (height - GAME.HEIGHT) / 2);
+    const panelWidth = Math.min(1100, width - 160);
+    this.panelRect = {
+      x: (width - panelWidth) / 2,
+      y: HOWTO_PANEL.y + offsetY,
+      w: panelWidth,
+      h: HOWTO_PANEL.h,
+    };
+    this.title.setPosition(width / 2, 46 + offsetY);
+    drawPanel(this.panel.clear(), this.panelRect.x, this.panelRect.y, this.panelRect.w, this.panelRect.h, { fill: 0x202020, alpha: 0.95 });
+    this.prevButton.setPosition(width / 2 - 270, height - 54);
+    this.nextButton.setPosition(width / 2 + 270, height - 54);
+    this.closeButton.setPosition(width / 2, height - 54);
+    if (this.pageObjects.length) this.showPage(this.page);
   }
 
   /** Sale del tutorial: a la partida si era la primera vez, y al menú en cualquier otro caso. */
